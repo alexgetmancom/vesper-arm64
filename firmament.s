@@ -1,0 +1,293 @@
+// Initially look almost straight up the tower axis. The bend towards
+// the valley is long enough to show the motion of the stars.
+.set PX,600
+.set PY,604
+.set PZ,608
+.set PQ,612
+.set PD,616
+.set SUNX,620
+.set SUNY,624
+.set SUNZ,628
+.set PLIGHT,632
+.set DELUGE,636
+.set GUST,640
+.set THROUGH,644
+
+firmament:
+    scope
+    // The camera is still climbing when the lens turns down at apogee.
+    realSince s8,7.095
+    realEase 7.095,10.095
+    fmov s9,s0
+    realEase 10.02,13.188
+    fmov s10,s0
+    realEase 12.714,15.92
+    fmov s11,s0
+    realEase 14.367,19.456
+    fmov s12,s0
+    realEase 18.72,24.3
+    fmov s13,s0
+    realEase 9.813,11.71
+    fmov s14,s0
+    realEase 11.68,13.89
+    fmov s15,s0
+    fmov s0,s8
+    vary s0,0.6875,0
+    fmov s1,4.75
+    fmadd s0,s1,s10,s0
+    fmov s1,6
+    fmadd s0,s11,s1,s0
+    fmov s1,22
+    fmadd s0,s12,s1,s0
+    num s1,42
+    fmadd s0,s13,s1,s0
+    str s0,[x20,#CAMZ]
+    fmov s0,s9
+    vary s0,0.897,0
+    fmov s1,4.5
+    fmsub s0,s10,s1,s0
+    fmov s1,7
+    fmadd s0,s11,s1,s0
+    fmov s1,22.0
+    fmsub s0,s12,s1,s0
+    fmov s1,11.0
+    fmsub s0,s13,s1,s0
+    str s0,[x20,#CAMX]
+    fmov s0,s8
+    vary s0,-3.5,0
+    fmov s1,6
+    fmsub s0,s9,s1,s0
+    fmov s1,13.5
+    fmsub s0,s10,s1,s0
+    fmov s1,21
+    fmsub s0,s11,s1,s0
+    str s0,[x20,#CAMY]
+    fmov s0,s9
+    vary s0,0.233,-0.076
+    num s1,0.421
+    fmsub s0,s14,s1,s0
+    num s1,0.637
+    fmadd s0,s15,s1,s0
+    num s1,0.622
+    fmsub s0,s12,s1,s0
+    num s1,0.252
+    fmadd s0,s13,s1,s0
+    str s0,[x20,#YAW]
+    fmov s0,s9
+    vary s0,0.247,-1.483
+    num s1,0.238
+    fmsub s0,s14,s1,s0
+    num s1,0.534
+    fmadd s0,s15,s1,s0
+    num s1,1.862
+    fmadd s0,s12,s1,s0
+    num s1,0.116
+    fmadd s0,s13,s1,s0
+    str s0,[x20,#PITCH]
+    realEase 18.39,20.892
+    num s1,0.723
+    ldr s2,[x20,#PITCH]
+    fmsub s0,s0,s1,s2
+    str s0,[x20,#PITCH]
+    fmov s0,s9
+    vary s0,0.629,-0.567
+    num s1,0.852
+    fmsub s0,s14,s1,s0
+    num s1,1.342
+    fmadd s0,s15,s1,s0
+    num s1,0.768
+    fmsub s0,s12,s1,s0
+    num s1,0.244
+    fmadd s0,s13,s1,s0
+    str s0,[x20,#BANK]
+    fmov s0,s9
+    vary s0,32,678
+    num s1,132
+    fmsub s0,s14,s1,s0
+    num s1,199
+    fmadd s0,s15,s1,s0
+    num s1,114
+    fmsub s0,s12,s1,s0
+    num s1,167
+    fmadd s0,s13,s1,s0
+    str s0,[x20,#FOCUS]
+    earlier 19.29,LregularLens
+    bl orbitSky
+LregularLens:
+    bl basis
+    // Centre of the eclipsing body relative to the lens, in lunar radii.
+    ldr s0,[x20,#CAMX]
+    vary s0,-0.0092,0.049
+    ldr s1,[x20,#CAMY]
+    vary s1,-0.0092,-2.125
+    ldr s2,[x20,#CAMZ]
+    vary s2,-0.0092,0.687
+    str s0,[x20,#PX]
+    str s1,[x20,#PY]
+    str s2,[x20,#PZ]
+    fmul s3,s0,s0
+    fmadd s3,s1,s1,s3
+    fmadd s3,s2,s2,s3
+    fmov s4,1
+    fsub s3,s3,s4
+    str s3,[x20,#PQ]
+    realEase 8.28,15.77
+    str s0,[x20,#PLIGHT]
+    fmov s0,s8
+    vary s0,0.039,0
+    str s0,[x20,#GUST]
+    realEase 13.96,15.59
+    str s0,[x20,#DELUGE]
+    parallel H,heavenRow
+    earlier 15.1,LnoEarth
+    bl homeworld
+LnoEarth:
+    later 15.97,LgoHigh
+    parallel 960,mistRow
+    parallel H,combineMist
+LgoHigh:
+    endscope
+
+heavenRow:
+    beginRay
+LskyArc:
+    ray
+    ldr s17,[x20,#PX]
+    ldr s18,[x20,#PY]
+    ldr s19,[x20,#PZ]
+    fmul s20,s17,s11
+    fmadd s20,s18,s12,s20
+    fmadd s20,s19,s13,s20
+    ldr s0,[x20,#PQ]
+    fneg s0,s0
+    fmadd s21,s20,s20,s0
+    // Air, distant wisps and light behind the ring.
+    fmov s0,0.3125
+    fmadd s22,s13,s0,s11
+    fmov s0,1.25
+    fmadd s23,s12,s0,s13
+    waterField s22,s23,2.29,3.61
+    fmov s24,s0
+    fmov s1,0.125
+    fmadd s23,s24,s1,s23
+    waterField s22,s23,5.84,8.35
+    fmov s1,0.5625
+    fmadd s24,s0,s1,s24
+    waterField s22,s23,13.63,21.8
+    fmov s1,0.375
+    fmadd s24,s0,s1,s24
+    uvNoise s22,s23,34.2,54.1
+    fmov s1,0.1875
+    fmadd s24,s0,s1,s24
+    uvNoise s22,s23,75,137
+    fmov s1,0.125
+    fmadd s24,s0,s1,s24
+    fmov s0,0.75
+    fmadd s0,s24,s0,s30
+    ldr q16,nightBlue
+    light nebula,v0
+    fmov s0,0.4375
+    fadd s0,s12,s0
+    fmov s1,1.875
+    fmadd s0,s1,s0,s30
+    sat s0
+    light skyVeil,v0
+    uvNoise s22,s23,362,363
+    num s1,0.787
+    fsub s0,s0,s1
+    fmax s0,s0,s31
+    fmul s0,s0,s0
+    light coldStars,v0
+    bl milkyWay
+    // Express the camera ray in a fixed tangent frame. The body's
+    // angular size grows with altitude; the same features stay attached.
+    fcmp s20,#0.0
+    b.le LskyDawn
+    fsub s0,s30,s21
+    fmax s0,s0,s31
+    fsqrt s27,s0
+    fmov s19,s27
+    fsub s19,s19,s30
+    num s0,1.375
+    fcmp s19,s0
+    b.gt LskyDawn
+    fmsub s25,s11,s20,s17
+    fmsub s26,s12,s20,s18
+    ldr s0,[x20,#PZ]
+    fmsub s28,s13,s20,s0
+    num s0,0.028
+    fmadd s25,s26,s0,s25
+    num s1,0.317
+    fmul s26,s26,s1
+    num s1,0.949
+    fmadd s26,s28,s1,s26
+    fmul s0,s25,s25
+    fmadd s0,s26,s26,s0
+    num s1,0.0000001
+    fmax s0,s1,s0
+    fsqrt s0,s0
+    fdiv s0,s27,s0
+    fneg s0,s0
+    fmul s17,s25,s0
+    fmul s15,s26,s0
+    fmov s18,s27
+    fmov s22,s24
+    mov v29.16b,v16.16b
+    fmov s14,s24
+    fmov s28,s20
+    bl bloodMoon
+    fmov s24,s14
+    fcmp s19,#0.0
+    b.le LskyDone
+    ldr s1,[x20,#PLIGHT]
+    fmov s2,3.75
+    fmov s3,1.125
+    fmadd s1,s1,s2,s3
+    fmul s0,s19,s1
+    invsq s0
+    num s1,1.375
+    fsub s1,s1,s19
+    fmov s2,2
+    fmul s1,s2,s1
+    sat s1
+    fmul s0,s1,s0
+    fmov s1,1.25
+    fmul s1,s1,s28
+    sat s1
+    fmul s0,s1,s0
+    fsub v16.4s,v16.4s,v29.4s
+    fmla v29.4s,v16.4s,v0.s[0]
+    mov v16.16b,v29.16b
+LskyDawn:
+    num s0,0.051
+    fsub s0,s12,s0
+    fmov s1,4.5
+    fmul s0,s0,s1
+    invsq s0
+    fmov s1,0.1875
+    fmadd s1,s24,s1,s30
+    fmul s0,s0,s1
+    light aureate,v0
+    num s0,0.141
+    fadd s0,s11,s0
+    num s1,0.039
+    fsub s1,s12,s1
+    fmul s0,s0,s0
+    fmadd s26,s1,s1,s0
+    num s0,28
+    fmadd s0,s26,s0,s30
+    fdiv s0,s30,s0
+    light sunset,v0
+    num s0,1744
+    fmadd s0,s26,s0,s30
+    fdiv s0,s30,s0
+    light sunspot,v0
+LskyDone:
+    finishRay LskyArc
+rgb nightBlue,5,1,7
+rgb nebula,25,11,29
+rgb skyVeil,15,7,23
+rgb coldStars,7785,5731,6810
+rgb aureate,51,13,16
+rgb sunset,145,44,18
+rgb sunspot,592,376,245

@@ -1,0 +1,477 @@
+// Glass is cut into a conforming mesh once. Each fragment keeps its
+// material coordinates on the original rose. Cracks, rotation, gravity,
+// projection and light all use the same three vertices.
+.set SPOKES,37
+.set RINGS,13
+.set CIRCLE,(SPOKES+1)*8
+.zerofill __DATA,__bss,_cracks,(RINGS+1)*CIRCLE,6
+.p2align 4
+radii:
+    .float 0,28,61,103,156,217,292,372,464,570,702,857,1043,1348
+
+fractureMesh:
+    scope
+    addr x24,_cracks
+    add x24,x24,#CIRCLE
+    addr x25,radii
+    mov w27,#53263
+    mov w22,#RINGS
+LcutRing:
+    ldp s8,s9,[x25]
+    add x25,x25,#4
+    fsub s8,s9,s8
+    mov w23,#0
+    mov x26,x24
+LcutVertex:
+    rand s10
+    rand s11
+    fmov s0,s10
+    vary s0,0.69,-0.345
+    scvtf s1,w23
+    fadd s0,s0,s1
+    num s1,0.16981582
+    fmul s0,s0,s1
+    bl ___sincosf_stret
+    fmov s2,s11
+    vary s2,0.592,-0.296
+    fmadd s2,s2,s8,s9
+    fmul s0,s0,s2
+    fmul s1,s1,s2
+    stp s0,s1,[x24],#8
+    add w23,w23,#1
+    cmp w23,#SPOKES
+    b.lt LcutVertex
+    ldr x9,[x26]
+    str x9,[x24],#8
+    subs w22,w22,#1
+    b.gt LcutRing
+    endscope
+
+breakRose:
+    scope
+    addr x0,_blur
+    addr x1,_pixels
+    imm w2,W*H*4
+    bl _memcpy
+    addr x0,_scratch
+    imm w1,W*H*4
+    bl _bzero
+    mov w27,#51127
+    addr x24,_cracks
+    mov w22,#RINGS
+LbreakRing:
+    mov w23,#SPOKES
+LbreakSpoke:
+    add x25,x24,#CIRCLE
+    tst w27,#4
+    b.ne LsplitRight
+    mov x0,x24
+    mov x1,x25
+    add x2,x25,#8
+    bl splinter
+    mov x0,x24
+    add x1,x25,#8
+    add x2,x24,#8
+    bl splinter
+    b LsplitDone
+LsplitRight:
+    mov x0,x24
+    mov x1,x25
+    add x2,x24,#8
+    bl splinter
+    add x0,x24,#8
+    mov x1,x25
+    add x2,x25,#8
+    bl splinter
+LsplitDone:
+    add x24,x24,#8
+    subs w23,w23,#1
+    b.gt LbreakSpoke
+    add x24,x24,#8
+    subs w22,w22,#1
+    b.gt LbreakRing
+    endscope
+
+// Random state advances by the same amount even for offscreen or
+// zero-area faces. No fragment ever borrows its neighbour's trajectory.
+splinter:
+    enter
+    sub sp,sp,#224
+    mov x28,sp
+    ldp s8,s9,[x0]
+    ldp s10,s11,[x1]
+    ldp s12,s13,[x2]
+    stp s8,s9,[x28,#0]
+    stp s10,s11,[x28,#24]
+    stp s12,s13,[x28,#48]
+    fadd s8,s8,s10
+    fadd s9,s9,s11
+    fadd s8,s8,s12
+    fadd s9,s9,s13
+    num s0,0.33333333
+    fmul s8,s8,s0
+    fmul s9,s9,s0
+    fmul s10,s8,s8
+    fmadd s10,s9,s9,s10
+    fsqrt s10,s10
+    rand s11
+    rand s12
+    rand s13
+    rand s14
+    rand s15
+    rand s0
+    rand s1
+    stp s0,s1,[x28,#72]
+    stp s8,s9,[x28,#80]
+    // The impact reaches the rim after the centre is already in flight.
+    ldr s0,[x20,#NOW]
+    num s1,3.682
+    fsub s0,s0,s1
+    num s1,0.000231
+    fmsub s1,s10,s1,s0
+    num s2,0.138
+    fmsub s1,s11,s2,s1
+    fmov s2,wzr
+    fmax s11,s1,s2
+    num s1,0.155
+    fadd s1,s0,s1
+    num s3,0.000205
+    fmsub s1,s10,s3,s1
+    num s3,17
+    fmul s1,s1,s3
+    fmov s3,1
+    fmin s1,s1,s3
+    fmax s1,s1,s2
+    str s1,[x28,#88]
+    num s1,0.038
+    fsub s0,s0,s1
+    fmax s0,s0,s2
+    num s1,1.386
+    fmsub s4,s0,s1,s3
+    fmov s1,s12
+    vary s1,1.033,-0.267
+    fmadd s4,s1,s11,s4
+    str s4,[x28,#92]
+    fmov s0,s13
+    vary s0,1536,257
+    num s1,19
+    fmax s10,s10,s1
+    fdiv s0,s0,s10
+    fmadd s0,s0,s11,s3
+    fmul s8,s8,s0
+    fmul s9,s9,s0
+    fmul s1,s11,s11
+    num s2,1786
+    fmadd s9,s1,s2,s9
+    fmov s0,s14
+    vary s0,492,-246
+    fmadd s8,s11,s0,s8
+    fmov s0,s15
+    vary s0,618,-413
+    fmadd s9,s11,s0,s9
+    stp s8,s9,[x28,#96]
+    // Two rotations into depth plus a spin about the optical axis.
+    fmov s0,s12
+    vary s0,27,-13.5
+    fmul s0,s11,s0
+    bl ___sincosf_stret
+    fmov s8,s0
+    fmov s9,s1
+    fmov s0,s14
+    vary s0,33.6,-16.8
+    fmul s0,s11,s0
+    bl ___sincosf_stret
+    fmov s10,s0
+    fmov s12,s1
+    fmov s0,s15
+    vary s0,20,-10
+    fmul s0,s11,s0
+    bl ___sincosf_stret
+    fmov s13,s0
+    fmov s14,s1
+    fmul s0,s9,s12
+    fabs s0,s0
+    fmov s1,0.4375
+    fmadd s1,s0,s1,s1
+    fmov s2,0.125
+    fadd s1,s1,s2
+    str s1,[x28,#104]
+    num s1,0.358
+    fsub s0,s0,s1
+    fmov s1,9.0
+    fmul s0,s0,s1
+    fmov s30,1
+    invsq s0
+    fmov s1,21
+    fmul s1,s1,s11
+    fmin s1,s1,s30
+    fmul s0,s0,s1
+    str s0,[x28,#108]
+    // Refraction shifts the view of the nave sideways at the facet.
+    // The projected edge carries a brighter, narrower blue reflection.
+    fmul s2,s8,s12
+    fmul s3,s14,s2
+    fmadd s3,s10,s13,s3
+    fmul s4,s13,s2
+    fmsub s4,s10,s14,s4
+    num s5,53
+    fmul s3,s3,s5
+    fmul s4,s4,s5
+    fcvtas w9,s3
+    fcvtas w10,s4
+    stp w9,w10,[x28,#112]
+    fmov s0,0.453125
+    fmul s0,s0,s1
+    str s0,[x28,#120]
+    fmov s0,0.25
+    fmul s1,s1,s0
+    str s1,[x28,#124]
+    ldp s16,s17,[x28,#80]
+    ldp s18,s19,[x28,#96]
+    ldr s20,[x28,#92]
+    num s21,0.001072
+    num s22,540
+    num s23,960
+    ldr s24,[x20,#340]
+    ldr s25,[x20,#344]
+    mov x9,x28
+    mov w10,#3
+LfragmentVertex:
+    ldp s0,s1,[x9]
+    fsub s2,s0,s16
+    fsub s3,s1,s17
+    fmul s4,s2,s9
+    fmul s5,s2,s8
+    fmul s6,s3,s12
+    fmsub s6,s5,s10,s6
+    fmul s7,s3,s10
+    fmadd s7,s5,s12,s7
+    fmadd s7,s7,s21,s20
+    num s2,0.072
+    fcmp s7,s2
+    b.le LfragmentDone
+    fdiv s7,s30,s7
+    fmul s2,s4,s14
+    fmsub s2,s6,s13,s2
+    fmul s3,s4,s13
+    fmadd s3,s6,s14,s3
+    fadd s2,s2,s18
+    fadd s3,s3,s19
+    fmadd s2,s2,s7,s24
+    fmadd s3,s3,s7,s25
+    fadd s0,s0,s24
+    fadd s1,s1,s25
+    fmul s0,s0,s7
+    fmul s1,s1,s7
+    stp s2,s3,[x9]
+    stp s0,s1,[x9,#8]
+    str s7,[x9,#16]
+    add x9,x9,#24
+    subs w10,w10,#1
+    b.gt LfragmentVertex
+    bl paneRaster
+LfragmentDone:
+    add sp,sp,#224
+    leave
+
+// Perspective-correct rasterizer. The reciprocal depth buffer is shared
+// by the fragments, while the hall stays visible between their edges.
+paneRaster:
+    scope
+    fmov s30,1
+    fmov s31,wzr
+    ldp s0,s1,[x28,#0]
+    ldp s2,s3,[x28,#24]
+    ldp s4,s5,[x28,#48]
+    fmin s6,s0,s2
+    fmin s6,s6,s4
+    fcvtps w22,s6
+    cmp w22,#0
+    csel w22,w22,wzr,gt
+    fmax s6,s0,s2
+    fmax s6,s6,s4
+    fcvtms w23,s6
+    mov w9,#1079
+    cmp w23,w9
+    csel w23,w23,w9,lt
+    subs w23,w23,w22
+    b.lt LpaneEnd
+    add w23,w23,#1
+    fmin s6,s1,s3
+    fmin s6,s6,s5
+    fcvtps w24,s6
+    cmp w24,#0
+    csel w24,w24,wzr,gt
+    fmax s6,s1,s3
+    fmax s6,s6,s5
+    fcvtms w25,s6
+    mov w9,#1919
+    cmp w25,w9
+    csel w25,w25,w9,lt
+    subs w25,w25,w24
+    b.lt LpaneEnd
+    add w25,w25,#1
+    fsub s2,s2,s0
+    fsub s3,s3,s1
+    fsub s4,s4,s0
+    fsub s5,s5,s1
+    fmul s6,s2,s5
+    fmsub s6,s3,s4,s6
+    fabs s7,s6
+    num s8,0.0625
+    fcmp s7,s8
+    b.lt LpaneEnd
+    fdiv s6,s30,s6
+    fmul s10,s5,s6
+    fnmul s11,s3,s6
+    fnmul s12,s4,s6
+    fmul s13,s2,s6
+    scvtf s7,w22
+    fsub s0,s7,s0
+    scvtf s7,w24
+    fsub s1,s7,s1
+    fmul s8,s0,s10
+    fmadd s8,s1,s12,s8
+    fmul s9,s0,s11
+    fmadd s9,s1,s13,s9
+    fmul s14,s10,s10
+    fmadd s14,s12,s12,s14
+    fmadd s14,s11,s11,s14
+    fmadd s14,s13,s13,s14
+    fsqrt s14,s14
+    fdiv s14,s30,s14
+    ldr s15,[x28,#88]
+    ldp s19,s20,[x28,#8]
+    ldr s21,[x28,#16]
+    ldp s22,s23,[x28,#32]
+    ldr s24,[x28,#40]
+    ldp s25,s26,[x28,#56]
+    ldr s27,[x28,#64]
+    ldp s28,s29,[x28,#104]
+    fsub s22,s22,s19
+    fsub s23,s23,s20
+    fsub s24,s24,s21
+    fsub s25,s25,s19
+    fsub s26,s26,s20
+    fsub s27,s27,s21
+    mov w26,#W
+    madd w9,w24,w26,w22
+    addr x12,_pixels
+    addr x13,_scratch
+    addr x15,_world
+    addr x5,_blur
+    ldp w6,w7,[x28,#112]
+    add w7,w7,w24
+    add w6,w6,w22
+    add w6,w6,w23
+    add x12,x12,x9,lsl #2
+    add x13,x13,x9,lsl #2
+    mov x14,#4320
+    num s7,-0.00009
+LpaneLine:
+    fmov s17,s8
+    fmov s18,s9
+    mov x2,x12
+    mov x3,x13
+    mov w4,w23
+LpanePixel:
+    fsub s0,s30,s17
+    fsub s0,s0,s18
+    fmin s0,s0,s17
+    fmin s0,s0,s18
+    fcmp s0,s7
+    b.lt LpaneSkip
+    fmadd s1,s17,s24,s21
+    fmadd s1,s18,s27,s1
+    ldr s2,[x3]
+    fcmp s1,s2
+    b.lt LpaneSkip
+    fmadd s2,s17,s22,s19
+    fmadd s3,s17,s23,s20
+    fmadd s2,s18,s25,s2
+    fmadd s3,s18,s26,s3
+    fdiv s4,s30,s1
+    fmul s2,s2,s4
+    fmul s3,s3,s4
+    fcvtas w9,s2
+    fcvtas w10,s3
+    cmp w9,#W
+    b.hs LpaneSkip
+    cmp w10,#H
+    b.hs LpaneSkip
+    str s1,[x3]
+    madd w9,w10,w26,w9
+    add x9,x15,x9,lsl #2
+    readpixel x9
+    fmul v16.4s,v16.4s,v28.s[0]
+    sub w9,w6,w4
+    cmp w9,#W
+    b.hs LnoTransmission
+    cmp w7,#H
+    b.hs LnoTransmission
+    madd w9,w7,w26,w9
+    ldr s1,[x5,x9,lsl #2]
+    uxtl v1.8h,v1.8b
+    uxtl v1.4s,v1.4h
+    ucvtf v1.4s,v1.4s
+    ldr q6,glassTint
+    fmul v1.4s,v1.4s,v6.4s
+    fsub v1.4s,v1.4s,v16.4s
+    ldr s2,[x28,#120]
+    fmla v16.4s,v1.4s,v2.s[0]
+LnoTransmission:
+    fmov s1,0.5
+    fmul s0,s0,s14
+    fsub s2,s0,s1
+    fmov s1,4.0
+    fmul s2,s2,s1
+    invsq s2
+    fmul s2,s2,s15
+    fmov s1,3
+    fmul s0,s0,s1
+    invsq s0
+    fmul s0,s0,s15
+    fmov s3,0.875
+    fmsub s3,s0,s3,s30
+    fmul v16.4s,v16.4s,v3.s[0]
+    ldr q6,glassEdge
+    fmla v16.4s,v6.4s,v2.s[0]
+    num s3,0.59
+    fsub s4,s17,s3
+    num s5,0.51
+    fmadd s4,s18,s5,s4
+    fmov s5,17
+    fmul s4,s4,s5
+    invsq s4
+    fmov s3,0.6875
+    fmadd s4,s4,s3,s3
+    fmul s4,s4,s29
+    ldr q6,glassLight
+    fmla v16.4s,v6.4s,v4.s[0]
+    ldr s5,[x28,#124]
+    fmov s4,1.6875
+    fmul s4,s4,s0
+    fmul s4,s4,s5
+    ldr q6,edgeFire
+    fmla v16.4s,v6.4s,v4.s[0]
+    storepixel x2
+LpaneSkip:
+    add x2,x2,#4
+    add x3,x3,#4
+    fadd s17,s17,s10
+    fadd s18,s18,s11
+    subs w4,w4,#1
+    b.gt LpanePixel
+    add x12,x12,x14
+    add x13,x13,x14
+    add w7,w7,#1
+    fadd s8,s8,s12
+    fadd s9,s9,s13
+    subs w25,w25,#1
+    b.gt LpaneLine
+LpaneEnd:
+    endscope
+rgb glassEdge,192,154,144
+rgb glassLight,96,164,218
+rgb glassTint,1.48,0.692,0.685
+rgb edgeFire,234,322,486

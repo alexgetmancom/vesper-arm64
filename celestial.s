@@ -1,0 +1,309 @@
+// Cloud atlas of the planet we left. The camera moves along one
+// continuous trajectory through the cloud layer, and keeps rising as
+// the optical axis tips down past the tangent to the sphere.
+.set HOME_X,840
+.set HOME_Y,844
+.set HOME_Z,848
+.set HOME_Q,852
+.set HOME_ROT,856
+homeworld:
+    scope
+    ldr s0,[x20,#CAMX]
+    vary s0,-0.00285227,0.0
+    ldr s1,[x20,#CAMY]
+    vary s1,-0.00285227,1.0833
+    ldr s2,[x20,#CAMZ]
+    vary s2,-0.00285227,0.109
+    str s0,[x20,#HOME_X]
+    str s1,[x20,#HOME_Y]
+    str s2,[x20,#HOME_Z]
+    fmul s3,s0,s0
+    fmadd s3,s1,s1,s3
+    fmadd s3,s2,s2,s3
+    fmov s4,1
+    fsub s3,s3,s4
+    str s3,[x20,#HOME_Q]
+    realSince s0,17.595
+    vary s0,0.013,0
+    str s0,[x20,#HOME_ROT]
+    parallel H,earthRow
+    endscope
+
+earthRow:
+    beginRay
+LearthPixel:
+    ray
+    readpixel x22
+    ldr s17,[x20,#HOME_X]
+    ldr s18,[x20,#HOME_Y]
+    ldr s19,[x20,#HOME_Z]
+    fmul s20,s17,s11
+    fmadd s20,s18,s12,s20
+    fmadd s20,s19,s13,s20
+    fcmp s20,#0.0
+    b.le LearthDone
+    ldr s0,[x20,#HOME_Q]
+    fneg s0,s0
+    fmadd s21,s20,s20,s0
+    fmov s0,-0.5
+    fcmp s21,s0
+    b.lt LearthDone
+    fmov s0,-0.3125
+    fsub s0,s11,s0
+    fmov s1,2.25
+    fmul s0,s0,s1
+    invsq s0
+    fmov s29,s0
+    fcmp s21,#0.0
+    b.le LearthAir
+    fsqrt s22,s21
+    fsub s14,s20,s22
+    fmul s0,s14,s11
+    fsub s17,s0,s17
+    fmul s0,s14,s12
+    fsub s18,s0,s18
+    fmul s0,s14,s13
+    fsub s19,s0,s19
+    // Lambert lighting on a water planet at sunset. Its atlas is a
+    // direct function of the normal, without any pole singularities.
+    fmov s0,-0.375
+    fmul s23,s0,s17
+    num s0,0.177
+    fmadd s23,s0,s18,s23
+    num s0,0.918
+    fmadd s23,s0,s19,s23
+    fmov s1,0.1875
+    fadd s0,s23,s1
+    fmov s1,2.5
+    fmul s24,s0,s1
+    sat s24
+    ldr s0,[x20,#HOME_ROT]
+    fadd s25,s17,s0
+    fmov s1,0.4375
+    fmadd s26,s18,s1,s19
+    waterField s25,s26,7.3,8.4
+    fmov s27,s0
+    num s1,0.0598
+    fmadd s26,s27,s1,s26
+    waterField s26,s25,19.5,16.9
+    fmov s1,0.625
+    fmadd s27,s0,s1,s27
+    num s1,0.024
+    fmadd s25,s0,s1,s25
+    waterField s25,s26,37.7,51
+    fmov s1,0.3125
+    fmadd s27,s0,s1,s27
+    uvNoise s26,s25,106,82.7
+    fmov s1,0.203125
+    fmadd s27,s0,s1,s27
+    uvNoise s25,s26,174,217
+    fmov s1,0.125
+    fmadd s27,s0,s1,s27
+    uvNoise s25,s26,417,529
+    num s1,0.0781
+    fmadd s27,s0,s1,s27
+    uvNoise s26,s25,875,769
+    num s1,0.036
+    fmadd s27,s0,s1,s27
+    num s28,0.283
+    fsub s27,s27,s28
+    fmov s0,15
+    fmul s0,s0,s27
+    sat s0
+    ldr q16,oceanNight
+    light nightLand,v0
+    fmov s1,0.3125
+    fmadd s1,s27,s1,s30
+    fmul s1,s1,s24
+    light tropicWater,v1
+    fmul s0,s0,s1
+    light tundra,v0
+    pulseAt s0,s27,-0.043,12
+    fmul s0,s0,s24
+    light reefs,v0
+    // The small lights hug the dark side of the coastline.
+    uvNoise s26,s25,445,394
+    fmov s1,0.3125
+    fsub s0,s0,s1
+    fmax s28,s31,s0
+    uvNoise s25,s26,1031,1452
+    fmov s1,0.125
+    fadd s0,s1,s0
+    fmax s0,s31,s0
+    fmul s28,s28,s0
+    pulseAt s0,s27,0.07,8.3
+    fmul s0,s0,s28
+    fsub s1,s30,s24
+    fmul s0,s0,s1
+    light villages,v0
+    fmov s0,0.1875
+    fmadd s25,s18,s0,s17
+    fmov s0,0.6875
+    fmsub s26,s18,s0,s19
+    ldr s0,[x20,#HOME_ROT]
+    fmov s1,0.75
+    fmadd s25,s0,s1,s25
+    // Two bands of wind shear. Advect successively finer eddies along
+    // the directions given by the previous octave.
+    waterField s25,s26,8.63,11.44
+    fmov s27,s0
+    num s1,0.0713
+    fmsub s25,s0,s1,s25
+    waterField s26,s25,13.2,17.8
+    num s1,0.066
+    fmadd s26,s0,s1,s26
+    fmov s1,0.625
+    fmadd s27,s0,s1,s27
+    waterField s25,s26,25,34
+    num s1,0.014
+    fmadd s25,s0,s1,s25
+    fmov s1,0.4375
+    fmadd s27,s0,s1,s27
+    uvNoise s25,s26,71.5,93.1
+    num s1,0.0062
+    fmadd s26,s0,s1,s26
+    fmov s1,0.3125
+    fmadd s27,s0,s1,s27
+    uvNoise s26,s25,167,134
+    fmov s1,0.21875
+    fmadd s27,s0,s1,s27
+    uvNoise s25,s26,311,356
+    fmov s1,0.125
+    fmadd s27,s0,s1,s27
+    uvNoise s26,s25,702,592
+    num s1,0.082
+    fmadd s27,s0,s1,s27
+    uvNoise s26,s25,1381,1175
+    num s1,0.0643
+    fmadd s27,s0,s1,s27
+    num s0,0.147
+    fsub s28,s27,s0
+    fmov s1,1.875
+    fmul s0,s28,s1
+    sat s0
+    fmov s1,0.75
+    fmul s0,s1,s0
+    fmov s1,0.375
+    fadd s1,s1,s27
+    fmul s0,s0,s1
+    light cirrusNight,v0
+    fmul s0,s0,s24
+    light cirrusDay,v0
+    pulseAt s0,s27,0.394,13
+    fmul s0,s0,s24
+    light silverLining,v0
+    fmov s0,0.5
+    fmul s0,s0,s23
+    fmax s0,s0,s31
+    light daylight,v0
+    // A streak of reflected light on the ocean. Fade progressively
+    // into the luminous line at the tangent.
+    num s0,-0.265
+    fsub s0,s0,s17
+    num s1,0.416
+    fsub s1,s1,s19
+    fmul s0,s0,s0
+    fmadd s0,s1,s1,s0
+    num s1,88
+    fmadd s0,s1,s0,s30
+    fdiv s0,s30,s0
+    fmov s1,0.5
+    fmsub s1,s27,s1,s30
+    fmul s0,s1,s0
+    light oceanFire,v0
+    fsub s0,s30,s22
+    fmul s0,s0,s0
+    light atmosphere,v0
+    fmul s0,s0,s29
+    light atmosphereSun,v0
+LearthAir:
+    fmov s0,18.0
+    fmul s0,s0,s21
+    invsq s0
+    light ozone,v0
+    fmul s0,s0,s29
+    light sunriseAir,v0
+    num s0,97
+    fmul s0,s0,s21
+    invsq s0
+    light whiteEdge,v0
+LearthDone:
+    finishRay LearthPixel
+rgb oceanNight,8,2,12
+rgb nightLand,8,9,13
+rgb tropicWater,73,11,26
+rgb tundra,66,34,-8
+rgb reefs,9,26,34
+rgb villages,2240,1078,306
+rgb cirrusNight,53,24,51
+rgb cirrusDay,162,49,36
+rgb silverLining,25,19,10
+rgb daylight,98,33,46
+rgb oceanFire,213,101,28
+rgb atmosphere,81,12,23
+rgb atmosphereSun,152,34,15
+rgb ozone,120,21,24
+rgb sunriseAir,136,54,23
+rgb whiteEdge,245,137,102
+
+// Drift in the galactic plane. Coordinates here are directions,
+// so even the finest clusters remain fixed as the lens tilts.
+milkyWay:
+    mov x15,x30
+    fmov s0,0.625
+    fmadd s26,s0,s11,s13
+    fmov s0,0.375
+    fmadd s27,s0,s12,s11
+    waterField s26,s27,5.44,6.09
+    fmov s28,s0
+    fmov s1,0.125
+    fmadd s27,s28,s1,s27
+    waterField s26,s27,14.2,18.3
+    fmov s1,0.5625
+    fmadd s28,s0,s1,s28
+    num s1,0.047
+    fmadd s26,s0,s1,s26
+    uvNoise s26,s27,33.4,39.7
+    fmov s1,0.375
+    fmadd s28,s0,s1,s28
+    uvNoise s26,s27,95,85
+    fmov s1,0.25
+    fmadd s28,s0,s1,s28
+    uvNoise s26,s27,168,132
+    fmov s1,0.125
+    fmadd s28,s0,s1,s28
+    fmov s0,0.875
+    fmadd s0,s0,s11,s13
+    fmov s1,0.375
+    fmsub s0,s1,s12,s0
+    num s1,0.174
+    fmadd s0,s1,s28,s0
+    fmov s1,3.75
+    fmul s29,s0,s1
+    invsq s29
+    fmov s1,0.625
+    fadd s0,s1,s28
+    fmax s0,s0,s31
+    fmul s0,s0,s29
+    light galaxy,v0
+    fmadd s1,s28,s28,s30
+    fdiv s1,s29,s1
+    light hydrogen,v1
+    uvNoise s26,s27,608,556
+    fmov s1,0.5625
+    fsub s0,s0,s1
+    fmax s0,s0,s31
+    fmul s0,s0,s0
+    fmul s0,s0,s29
+    light cluster,v0
+    uvNoise s26,s27,136,157
+    num s1,0.863
+    fsub s0,s0,s1
+    fmax s0,s0,s31
+    fmul s0,s0,s0
+    light giants,v0
+    ret x15
+rgb galaxy,103,31,49
+rgb hydrogen,31,8,33
+rgb cluster,1726,1522,1198
+rgb giants,54537,61375,69325

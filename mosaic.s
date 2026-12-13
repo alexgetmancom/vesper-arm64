@@ -1,0 +1,110 @@
+// The tiled pavement and woven aisle are evaluated at a ray-plane
+// intersection. Their vanishing lines remain in the world as we climb.
+mosaic:
+    mov x15,x30
+    fmov s0,1.25
+    fmul s21,s17,s0
+    fmul s22,s19,s0
+    frintm s20,s21
+    frintm s23,s22
+    fsub s21,s21,s20
+    fsub s22,s22,s23
+    fsub s0,s30,s21
+    fmin s21,s21,s0
+    fsub s0,s30,s22
+    fmin s22,s22,s0
+    fmin s21,s21,s22
+    waterField s17,s19,1.8,1.8
+    fmov s22,s0
+    fmov s1,0.1875
+    fmadd s25,s0,s1,s17
+    waterField s25,s19,7.44,6.27
+    fmov s1,0.625
+    fmadd s22,s0,s1,s22
+    uvNoise s17,s19,17.4,29.3
+    fmov s1,0.375
+    fmadd s22,s0,s1,s22
+    uvNoise s17,s19,77.4,64.7
+    fmov s1,0.3125
+    fmadd s22,s0,s1,s22
+    fadd s20,s20,s23
+    fmov s0,0.5
+    fmul s20,s20,s0
+    fract s20
+    fmov s0,0.3125
+    fmadd s0,s22,s0,s20
+    ldr q16,floorLapis
+    light floorTile,v0
+    fmov s0,0.375
+    fadd s0,s0,s22
+    fabs s0,s0
+    fmov s1,13
+    fmul s0,s0,s1
+    invsq s0
+    light floorVein,v0
+    num s0,117
+    fmul s0,s0,s21
+    invsq s0
+    mix floorJoint,v0
+    pulseAt s0,s21,0.021,203
+    light floorVein,v0
+    // Warm torchlight and strips of reflected sky.
+    fabs s23,s17
+    pulseAt s0,s23,2.54,1.3
+    fmov s1,0.25
+    fmadd s1,s22,s1,s30
+    fmul s0,s0,s1
+    light floorBlue,v0
+    fmov s0,0.5
+    fmul s0,s0,s19
+    frintn s1,s0
+    fsub s0,s1,s0
+    fmov s1,6.0
+    fmul s0,s0,s1
+    invsq s0
+    fmov s1,1.375
+    fsub s1,s23,s1
+    fmov s2,4.25
+    fmul s1,s1,s2
+    invsq s1
+    fmul s0,s0,s1
+    light hearth,v0
+    fmov s0,1.1875
+    fcmp s23,s0
+    b.gt LfloorDone
+    ldr q16,runner
+    fmov s0,0.34375
+    fmadd s0,s22,s0,s30
+    fmul v16.4s,v16.4s,v0.s[0]
+    pulseAt s0,s23,1.135,75
+    pulseAt s1,s23,0.883,99
+    fadd s0,s0,s1
+    light braid,v0
+    fmov s0,3
+    fmul s0,s19,s0
+    frintn s1,s0
+    fsub s0,s0,s1
+    fabs s0,s0
+    fmov s1,1
+    fsub s1,s23,s1
+    fabs s1,s1
+    fmov s2,3.75
+    fmadd s0,s1,s2,s0
+    pulseAt s0,s0,0.452,19
+    pulseAt s1,s23,1.002,6.5
+    fmul s0,s1,s0
+    light damask,v0
+    pulseAt s0,s23,0.01,2.3
+    light silkNap,v0
+LfloorDone:
+    ret x15
+rgb floorLapis,18,18,30
+rgb floorTile,49,46,54
+rgb floorJoint,6,6,13
+rgb floorBlue,27,51,87
+rgb floorVein,24,24,29
+rgb hearth,214,119,51
+rgb runner,78,4,14
+rgb braid,235,134,49
+rgb damask,138,53,22
+rgb silkNap,37,8,7

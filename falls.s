@@ -1,0 +1,347 @@
+// Two angled cliff shelves flank the approach. X and Y are recovered
+// from perspective before evaluating the tributaries. The flow coordinate
+// is the square root of the drop, so foam accelerates under gravity.
+cascadeRow:
+    scope
+    pairin x19,x20
+    mov x20,x0
+    addr x22,_pixels
+    mov w9,#4320
+    madd x22,x1,x9,x22
+    mov w23,#W
+    fmov s30,1
+    fmov s31,wzr
+    ldr s8,[x20,#340]
+    fneg s8,s8
+    ldr s0,[x20,#344]
+    scvtf s9,w1
+    fsub s9,s9,s0
+    ldr s10,[x20,#SKIM]
+    ldr s11,[x20,#KEEPA]
+    ldr s12,[x20,#CLOCK]
+    num s0,17
+    fmul s12,s12,s0
+    num s13,880
+    num s14,0.714
+    num s15,304
+Lcurtain:
+    fmadd s17,s9,s11,s8
+    fmsub s18,s8,s11,s9
+    fabs s19,s17
+    fmadd s0,s14,s19,s13
+    fdiv s0,s10,s0
+    fmul s19,s19,s0
+    fmul s18,s18,s0
+    num s0,39
+    fcmp s19,s0
+    b.lt LcurtainEnd
+    num s0,-881
+    fcmp s18,s0
+    b.lt LcurtainEnd
+    num s0,926
+    fcmp s18,s0
+    b.gt LcurtainEnd
+    readpixel x22
+    fcmp s17,#0.0
+    num s0,178
+    num s1,211
+    fcsel s20,s0,s1,ge
+    num s0,974
+    fcsel s0,s0,s31,ge
+    fadd s17,s19,s0
+    fmov s28,wzr
+    fcmp s18,s15
+    b.le LflowDown
+    fsub s18,s18,s15
+    fmov s28,s18
+    num s0,3.8
+    fmadd s21,s12,s0,s18
+    waterField s17,s21,0.066,0.283
+    num s1,0.25
+    fmul s1,s1,s18
+    fmov s2,11
+    fadd s1,s2,s1
+    fmadd s18,s0,s1,s18
+    fsub s18,s15,s18
+    fmov s1,0.375
+    fmadd s17,s0,s1,s17
+LflowDown:
+    // The broken basalt lip carries deep bands of spill and dry ridges.
+    waterField s17,s31,0.0113,1
+    fmov s21,s0
+    waterField s17,s31,0.0274,1
+    fmov s1,0.5
+    fmadd s21,s0,s1,s21
+    waterField s17,s31,0.069,1
+    fmov s1,0.3125
+    fmadd s21,s0,s1,s21
+    fsub s22,s19,s20
+    num s0,0.337
+    num s1,128
+    fmin s1,s22,s1
+    fmax s1,s1,s31
+    num s0,1.667
+    fmul s1,s1,s0
+    fadd s1,s18,s1
+    num s0,34
+    fadd s1,s1,s0
+    num s0,84
+    fmadd s23,s21,s0,s1
+    fmov s0,2
+    fmax s24,s23,s0
+    fsqrt s24,s24
+    fmov s0,1.375
+    fmsub s24,s24,s0,s12
+    // Cross winds and side streams.
+    fmov s0,0.375
+    fmul s25,s24,s0
+    waterField s17,s25,0.031,0.61
+    fmov s26,s0
+    fmov s1,0.75
+    fmul s0,s24,s1
+    fmov s1,0.375
+    fmul s1,s17,s1
+    bl liquidNoise
+    fmov s1,0.4375
+    fmadd s26,s0,s1,s26
+    num s0,0.012
+    fmul s0,s23,s0
+    fmax s0,s0,s31
+    fmadd s25,s26,s0,s17
+    waterField s25,s24,0.067,0.069
+    fmov s27,s0
+    waterField s25,s24,0.163,0.147
+    fmov s1,0.75
+    fmadd s27,s0,s1,s27
+    waterField s25,s24,0.42,0.373
+    fmov s1,0.5
+    fmadd s27,s0,s1,s27
+    uvNoise s25,s24,1.073,0.694
+    fmov s1,0.3125
+    fmadd s27,s0,s1,s27
+    uvNoise s25,s24,2.483,2.45
+    fmov s1,0.1875
+    fmadd s27,s0,s1,s27
+    // Interleaved rock faces are deliberately cooler than the water.
+    mov v29.16b,v16.16b
+    ldr q16,fallStone
+    fmov s0,0.75
+    fmsub s0,s21,s0,s30
+    light fallCliff,v0
+    fmov s0,0.3125
+    fsub s0,s0,s27
+    fmax s0,s0,s31
+    fmul s0,s0,s0
+    light fallWall,v0
+    // Anisotropic basalt fractures cut across the precipice.
+    num s0,0.077
+    fmadd s24,s18,s0,s17
+    waterField s24,s18,0.135,0.023
+    fmov s25,s0
+    uvNoise s24,s18,0.36,0.153
+    fmov s1,0.625
+    fmadd s25,s0,s1,s25
+    uvNoise s17,s18,1.52,0.63
+    fmov s1,0.5
+    fmadd s25,s0,s1,s25
+    fmov s0,0.25
+    fsub s0,s25,s0
+    fmax s0,s0,s31
+    fmul s0,s0,s0
+    light fallRock,v0
+    fmov s0,0.625
+    fmul s0,s0,s27
+    num s1,0.816
+    fmadd s0,s21,s1,s0
+    num s1,0.19
+    fadd s0,s0,s1
+    num s1,0.44
+    fmadd s0,s26,s1,s0
+    fmax s0,s0,s31
+    fmov s1,0.4375
+    fmul s1,s1,s0
+    sat s1
+    light fallWater,v1
+    fmul s1,s1,s0
+    light fallLight,v1
+    fmov s0,1.125
+    fsub s0,s27,s0
+    fmax s0,s0,s31
+    light fallFroth,v0
+    num s0,0.012
+    fmul s0,s0,s23
+    invsq s0
+    fmov s1,1.0
+    fadd s1,s21,s1
+    fmax s1,s1,s31
+    fmul s0,s0,s1
+    light fallTop,v0
+    // At the foot of the falls the spray is a separate turbulent layer.
+    fmov s0,2
+    fmsub s24,s12,s0,s18
+    waterField s17,s24,0.024,0.038
+    fmov s25,s0
+    waterField s17,s24,0.077,0.082
+    fmov s1,0.625
+    fmadd s25,s0,s1,s25
+    fsub s0,s18,s15
+    num s1,0.011
+    fmul s0,s0,s1
+    invsq s0
+    fmov s1,0.4375
+    fmadd s1,s25,s1,s30
+    fmul s26,s1,s0
+    light fallMist,v26
+    fmov s1,0.5
+    fmul s1,s1,s26
+    fmov s2,0.34375
+    fmul s2,s2,s25
+    fadd s2,s2,s1
+    num s0,0.045
+    fmul s0,s0,s22
+    fadd s0,s0,s2
+    sat s0
+    num s1,0.126
+    fmul s1,s1,s23
+    sat s1
+    fmul s0,s0,s1
+    num s1,0.015
+    fmul s1,s1,s28
+    invsq s1
+    fmul s0,s0,s1
+    fsub v16.4s,v16.4s,v29.4s
+    fmla v29.4s,v16.4s,v0.s[0]
+    mov v16.16b,v29.16b
+    num s0,0.023
+    fmul s0,s0,s22
+    invsq s0
+    fmul s0,s26,s0
+    num s1,39
+    fsub s1,s19,s1
+    num s2,0.00735
+    fmul s1,s1,s2
+    sat s1
+    fmul s0,s1,s0
+    fmul s0,s1,s0
+    light fallAir,v0
+    storepixel x22
+LcurtainEnd:
+    add x22,x22,#4
+    fadd s8,s8,s30
+    subs w23,w23,#1
+    b.gt Lcurtain
+    pairout x19,x20
+    endscope
+rgb fallStone,2,3,7
+rgb fallCliff,8,7,18
+rgb fallWall,12,16,24
+rgb fallWater,93,97,128
+rgb fallLight,217,161,133
+rgb fallFroth,131,144,171
+rgb fallTop,49,21,21
+rgb fallRock,48,29,39
+rgb fallMist,110,52,55
+rgb fallAir,126,69,55
+
+// Spray leaves the base of each fall in a ballistic fan. The lens
+// crosses the fan at speed; near droplets defocus and move out of frame.
+spray:
+    scope
+    ldr s8,[x20,#SKIM]
+    num s0,356
+    fadd s8,s8,s0
+    ldr s9,[x20,#CLOCK]
+    mov w27,#46771
+    mov w22,#2459
+    save
+    ldr s0,[x20,#340]
+    ldr s1,[x20,#344]
+    bl shift
+    ldr s0,[x20,#KEEPA]
+    bl spin
+Ldrop:
+    rand s10
+    rand s11
+    rand s12
+    rand s13
+    rand s14
+    rand s15
+    fmov s0,s10
+    vary s0,858,388
+    fsub s0,s8,s0
+    num s1,74
+    fcmp s0,s1
+    b.lt LnextSpray
+    num s1,880
+    fdiv s10,s1,s0
+    num s1,1.22
+    fmadd s11,s1,s9,s11
+    frintm s0,s11
+    fsub s11,s11,s0
+    fmov s0,s12
+    vary s0,139,112
+    fmov s1,s13
+    vary s1,64,16
+    fmsub s0,s1,s11,s0
+    fmul s12,s0,s10
+    num s0,620
+    fcmp s12,s0
+    b.gt LnextSpray
+    tbnz w22,#0,LeastSpray
+    fneg s12,s12
+LeastSpray:
+    fmov s0,s14
+    fmul s0,s0,s0
+    fmul s0,s0,s0
+    vary s0,1025,187
+    fmov s1,1
+    fsub s1,s1,s11
+    fmul s1,s1,s11
+    num s2,304
+    fmsub s14,s0,s1,s2
+    fmul s14,s14,s10
+    num s1,923
+    fcmp s14,s1
+    b.gt LnextSpray
+    save
+    fmov s0,s12
+    fmov s1,s14
+    bl shift
+    fmov s0,s15
+    vary s0,0.42,0.105
+    fmov s1,4.0
+    fmul s1,s1,s11
+    fmov s2,1
+    fmin s1,s1,s2
+    fmul s0,s0,s1
+    fsub s1,s2,s11
+    fmov s3,4
+    fmul s1,s1,s3
+    fmin s1,s1,s2
+    fmul s0,s1,s0
+    bl opacity
+    fneg s0,s12
+    fmov s1,s14
+    bl _atan2f
+    bl spin
+    fmul s0,s15,s15
+    fmul s0,s0,s0
+    vary s0,1.37,0.38
+    fmul s0,s10,s0
+    fmov s1,0.625
+    fmov s2,1
+    fmadd s1,s10,s1,s2
+    fmul s1,s0,s1
+    bl stretch
+    tst w22,#15
+    b.ne Ldroplet
+    glow 0,0,9,0xfffcddff,0xffb87571,0xff321800
+Ldroplet:
+    ellipse -1,-1,2,2
+    fill 0xffffeaff
+    restore
+LnextSpray:
+    subs w22,w22,#1
+    b.gt Ldrop
+    restore
+    endscope

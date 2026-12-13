@@ -1,0 +1,513 @@
+.set AETHER,196
+.set KEEPX,200
+.set KEEPY,204
+.set KEEPR,208
+.set KEEPA,212
+
+// A single dolly path from the corona to the rose. All parallax is
+// driven by the same falling distance. Neither the keep nor the water
+// counter-rotates to fake handheld movement.
+worldTime:
+    scope
+    ldr s0,[x20,#CLOCK]
+    vary s0,-0.606060606,1.57272727
+    fmov s1,1
+    fmov s2,wzr
+    fmax s8,s0,s2
+    fmin s8,s8,s1
+    fmov s0,s8
+    num s1,1.56
+    bl _powf
+    fmov s1,1.0
+    num s2,35
+    fmadd s0,s0,s2,s1
+    num s2,2.31
+    fmadd s0,s8,s2,s0
+    num s1,14.18
+    fdiv s13,s1,s0
+    str s13,[x20,#KEEPR]
+    ldr s0,[x20,#CLOCK]
+    num s1,0.975
+    num s2,1.545
+    bl smooth
+    fmov s9,s0
+    fmov s0,s8
+    fmul s0,s8,s8
+    vary s0,-0.089,0.0
+    str s0,[x20,#KEEPA]
+    bl ___sincosf_stret
+    fmov s14,s0
+    fmov s15,s1
+    fdiv s0,s0,s13
+    fdiv s1,s1,s13
+    stp s1,s0,[x20,#224]
+    fmov s0,s8
+    fmul s0,s0,s0
+    vary s0,-87,540
+    str s0,[x20,#340]
+    fmov s0,s9
+    vary s0,-941,1901
+    num s1,192
+    fmadd s0,s8,s1,s0
+    str s0,[x20,#344]
+    num s1,290
+    fmul s1,s13,s1
+    ldr s2,[x20,#340]
+    fmsub s2,s14,s1,s2
+    fmadd s0,s15,s1,s0
+    stp s2,s0,[x20,#KEEPX]
+    fmov s0,s9
+    vary s0,92,540
+    str s0,[x20,#MOONX]
+    fmov s0,s9
+    vary s0,-439,982
+    fmov s1,0.25
+    fmul s1,s1,s13
+    fadd s1,s1,s13
+    num s2,61
+    fmsub s0,s1,s2,s0
+    str s0,[x20,#MOONY]
+    fmov s0,s9
+    vary s0,-71,522
+    num s1,27.0
+    fmadd s0,s13,s1,s0
+    str s0,[x20,#MOONR]
+    ldr s0,[x20,#T]
+    vary s0,141,-152
+    str s0,[x20,#AETHER]
+    endscope
+
+world:
+    scope
+    cg Flush
+    parallel H,skyRow
+    bl citadel
+    bl gallery
+    bl flock
+    endscope
+
+// Seven octaves with cross-coupled domain warping. Advection and parallax
+// are evaluated continuously in time, not reseeded at the frame boundary.
+.p2align 4
+skyRow:
+    scope
+    pairin x19,x20
+    mov x20,x0
+    addr x22,_pixels
+    mov x10,#4320
+    madd x22,x1,x10,x22
+    mov w23,#W
+    fmov s30,1.0
+    fmov s31,wzr
+    ldp s8,s9,[x20,#MOONX]
+    ldp s10,s11,[x20,#MOONR]
+    ucvtf s12,w1
+    fsub s12,s12,s9
+    fneg s13,s8
+    fdiv s14,s30,s10
+    fmul s15,s12,s14
+LskyPixel:
+    fmul s17,s13,s14
+    fmul s18,s15,s15
+    fmadd s18,s17,s17,s18
+    fsqrt s18,s18
+    fsub s19,s18,s30
+    fadd s20,s13,s11
+    fmov s1,0.3125
+    fmadd s21,s9,s1,s12
+    uvNoise s20,s21,0.00125,0.00263
+    fmov s22,s0
+    num s1,147
+    fmadd s20,s22,s1,s20
+    num s1,86
+    fmsub s21,s22,s1,s21
+    uvNoise s20,s21,0.0032,0.00626
+    fmov s23,s0
+    fmov s1,0.75
+    fmadd s22,s0,s1,s22
+    num s1,39
+    fmadd s21,s23,s1,s21
+    fmov s1,0.25
+    fmsub s20,s11,s1,s20
+    uvNoise s20,s21,0.0071,0.0146
+    num s1,0.42
+    fmadd s22,s0,s1,s22
+    fmov s1,15
+    fmadd s21,s0,s1,s21
+    uvNoise s20,s21,0.0178,0.0299
+    fmov s1,0.3125
+    fmadd s22,s0,s1,s22
+    fmov s1,4.0
+    fmadd s20,s0,s1,s20
+    uvNoise s20,s21,0.0382,0.0747
+    fmov s1,0.1875
+    fmadd s22,s0,s1,s22
+    uvNoise s20,s21,0.097,0.172
+    num s1,0.09375
+    fmadd s22,s0,s1,s22
+    uvNoise s20,s21,0.21,0.351
+    num s1,0.046
+    fmadd s22,s0,s1,s22
+    bl bloodMoon
+    storepixel x22
+    add x22,x22,#4
+    fadd s13,s13,s30
+    subs w23,w23,#1
+    b.gt LskyPixel
+    pairout x19,x20
+    endscope
+// The same strata, lava veins and rim highlights are used for both
+// sightings of the eclipse. The tower only changes the viewing angle.
+bloodMoon:
+    mov x15,x30
+    ldr q16,nightSky
+    fmov s0,0.625
+    fmadd s24,s22,s0,s0
+    sat s24
+    fmul s25,s24,s24
+    light coldMist,v25
+    fmov s0,0.5
+    fmul s0,s0,s19
+    invsq s0
+    light mistLight,v0
+    fmov s0,1.625
+    fmul s0,s0,s19
+    fmov s1,0.3125
+    fmadd s0,s22,s1,s0
+    invsq s0
+    fmov s1,0.25
+    fadd s1,s24,s1
+    fmul s0,s0,s1
+    light corona,v0
+    fmov s0,6.0
+    fmul s0,s0,s19
+    fmov s1,0.375
+    fmadd s0,s22,s1,s0
+    invsq s0
+    light penumbra,v0
+    fcmp s19,#0.0
+    b.gt LmoonRing
+
+    // Ridges and marbling on the dark side of the moon.
+    fmov s0,3.0
+    fmul s0,s0,s17
+    fmov s1,3.5
+    fmul s1,s1,s15
+    bl noise
+    fmov s23,s0
+    fmov s0,7.0
+    fmadd s0,s0,s17,s23
+    fmov s1,8.0
+    fmadd s1,s1,s15,s23
+    bl noise
+    fmov s1,0.625
+    fmadd s23,s1,s0,s23
+    fmov s0,19.0
+    fmadd s0,s0,s17,s23
+    fmov s1,21.0
+    fmadd s1,s1,s15,s23
+    bl noise
+    fmov s1,0.375
+    fmadd s23,s1,s0,s23
+    uvNoise s17,s15,52.4,49.8
+    fmov s1,0.25
+    fmadd s23,s0,s1,s23
+    uvNoise s17,s15,133.5,121.3
+    fmov s1,0.125
+    fmadd s23,s0,s1,s23
+    ldr q16,lunarShade
+    fmov s0,0.625
+    fmadd s0,s23,s0,s0
+    light lunarGround,v0
+    fmov s0,0.75
+    fmadd s0,s17,s0,s30
+    fmov s1,0.375
+    fmsub s0,s15,s1,s0
+    fmul s1,s18,s18
+    fmul s0,s0,s1
+    fmov s1,0.3125
+    fmadd s1,s23,s1,s30
+    fmul s0,s0,s1
+    light lunarRim,v0
+    fmov s0,20.0
+    fmul s0,s0,s23
+    invsq s0
+    fmul s0,s0,s18
+    light lunarVeins,v0
+    fmov s0,7.0
+    fmul s0,s0,s19
+    invsq s0
+    light penumbra,v0
+LmoonRing:
+    fmov s0,0.5
+    fmadd s26,s17,s0,s30
+    fmov s0,0.3125
+    fmsub s26,s15,s0,s26
+    num s0,35
+    fmul s0,s0,s19
+    fmov s1,0.25
+    fmadd s0,s22,s1,s0
+    invsq s0
+    fmul s0,s0,s26
+    light rimCorona,v0
+    num s0,170
+    fmul s0,s0,s19
+    invsq s0
+    fmul s0,s0,s26
+    light ringFire,v0
+    spot s0,s17,s15,0.801,-0.599,5,5
+    light flareBall,v0
+    spot s0,s17,s15,0.801,-0.599,2,109
+    light flareSlash,v0
+    spot s0,s17,s15,0.801,-0.599,52,54
+    light sunDiamond,v0
+    // A translucent bank passes in front of the corona.
+    fmov s0,0.5625
+    fsub s0,s22,s0
+    fmov s1,1.125
+    fmul s0,s0,s1
+    sat s0
+    num s1,0.56
+    fmul s0,s0,s1
+    mix silverSmoke,v0
+    ret x15
+rgb nightSky,4,4,13
+rgb coldMist,31,44,74
+rgb mistLight,29,8,12
+rgb corona,127,23,14
+rgb penumbra,114,15,12
+rgb lunarShade,9,2,6
+rgb lunarGround,47,2,8
+rgb lunarRim,49,1,1
+rgb lunarVeins,44,1,4
+rgb rimCorona,174,62,18
+rgb ringFire,255,225,164
+rgb flareBall,106,60,31
+rgb flareSlash,141,67,48
+rgb sunDiamond,396,310,229
+rgb silverSmoke,74,57,79
+
+.include "belfry.s"
+.set CW,2048
+.set CH,3152
+.zerofill __DATA,__bss,_keep,CW*CH*4,7
+citadel:
+    scope
+    mov x22,x19
+    ldr x19,[x20,#240]
+    cbnz x19,LkeepCtx
+    addr x0,_keep
+    mov x1,#CW
+    mov x2,#CH
+    mov x3,#8
+    mov x4,#(CW*4)
+    mov x5,x21
+    mov x6,#1
+    bl _CGBitmapContextCreate
+    mov x19,x0
+    str x19,[x20,#240]
+    move 1024,1346
+    scale 1.77,-1.77
+    mov x0,x19
+    mov x1,#1
+    bl _CGContextSetLineJoin
+LkeepCtx:
+    addr x0,_keep
+    imm w1,CW*CH*4
+    bl _bzero
+    save
+    bl fortress
+    restore
+    cg Flush
+    mov x19,x22
+    parallel H,keepRow
+    endscope
+
+.macro keepCoords
+    addr x22,_pixels
+    mov x10,#4320
+    madd x22,x1,x10,x22
+    mov w23,#W
+    ucvtf s3,w1
+    ldp s8,s9,[x20,#224]
+    ldp s2,s0,[x20,#KEEPX]
+    fsub s0,s3,s0
+    fneg s2,s2
+    fmul s10,s2,s8
+    fmadd s10,s0,s9,s10
+    fmul s11,s0,s8
+    fmsub s11,s2,s9,s11
+    fmov s30,1.0
+    fmov s31,wzr
+.endm
+
+// Subpixel sampling of the procedural stone relief. The masonry and lines
+// remain in the castle's space while the lens moves and rolls.
+keepRow:
+    scope
+    pairin x19,x20
+    mov x20,x0
+    keepCoords
+    addr x24,_keep
+    num s12,1.77
+    num s13,1023.5
+    num s14,1805.5
+    ldr s15,[x20,#KEEPR]
+LkeepSample:
+    fabs s0,s10
+    num s1,568
+    fcmp s0,s1
+    b.gt LkeepNext
+    num s0,-1002
+    fcmp s11,s0
+    b.lt LkeepNext
+    num s0,745
+    fcmp s11,s0
+    b.gt LkeepNext
+    fmov s0,21.0
+    fadd s0,s0,s11
+    num s1,0.015
+    fmul s17,s0,s1
+    sat s17
+    fmov s0,4.0
+    fmov s1,0.75
+    fmadd s18,s17,s0,s1
+    uvNoise s10,s11,0.0614,0.036
+    fmov s19,s0
+    uvNoise s10,s11,0.162,0.132
+    fmov s20,s0
+    uvNoise s10,s11,0.443,0.294
+    fmov s21,s0
+    uvNoise s10,s11,0.943,0.627
+    fmov s22,s0
+    fmov s0,0.5
+    fmadd s23,s20,s0,s19
+    fmadd s24,s21,s0,s20
+    fmov s0,0.25
+    fmadd s23,s21,s0,s23
+    fmadd s24,s22,s0,s24
+    fmadd s23,s23,s18,s10
+    fmadd s24,s24,s18,s11
+    fmadd s0,s23,s12,s13
+    fmadd s1,s24,s12,s14
+    fcvtms w9,s0
+    fcvtms w10,s1
+    frintm s2,s0
+    frintm s3,s1
+    fsub s23,s0,s2
+    fsub s24,s1,s3
+    add x25,x24,x10,lsl #13
+    add x25,x25,x9,lsl #2
+    add x26,x25,#8192
+    ldr d0,[x25]
+    ldr d1,[x26]
+    orr v2.8b,v0.8b,v1.8b
+    fmov x9,d2
+    cbz x9,LkeepNext
+    uxtl v0.8h,v0.8b
+    uxtl v1.8h,v1.8b
+    uxtl2 v2.4s,v0.8h
+    uxtl2 v3.4s,v1.8h
+    uxtl v0.4s,v0.4h
+    uxtl v1.4s,v1.4h
+    ucvtf v0.4s,v0.4s
+    ucvtf v1.4s,v1.4s
+    ucvtf v2.4s,v2.4s
+    ucvtf v3.4s,v3.4s
+    fsub v2.4s,v2.4s,v0.4s
+    fsub v3.4s,v3.4s,v1.4s
+    fmla v0.4s,v2.4s,v23.s[0]
+    fmla v1.4s,v3.4s,v23.s[0]
+    fsub v1.4s,v1.4s,v0.4s
+    fmla v0.4s,v1.4s,v24.s[0]
+    mov v16.16b,v0.16b
+    mov s23,v16.s[3]
+    num s0,0.003921569
+    fmul s23,s23,s0
+    mov s24,v16.s[2]
+    mov s25,v16.s[0]
+    // Steep metallic faces flash blue on the key side and catch red at
+    // silhouettes. Centred differences follow the moving ledges.
+    sub x26,x25,#16384
+    add x27,x25,#16384
+    ldurb w9,[x26,#-6]
+    ldrb w10,[x27,#10]
+    ldurb w11,[x26,#-5]
+    ldrb w12,[x27,#11]
+    sub w9,w9,w10
+    sub w11,w12,w11
+    scvtf s26,w9
+    scvtf s27,w11
+    num s0,0.003921569
+    fmul s27,s27,s0
+    fmov s0,0.125
+    fmul s1,s19,s0
+    fmov s0,0.25
+    fmadd s1,s20,s0,s1
+    fmov s0,0.375
+    fmadd s1,s21,s0,s1
+    fmov s0,0.5
+    fmadd s28,s22,s0,s1
+    fmov s0,0.875
+    fadd s0,s28,s0
+    fmov s1,0.375
+    fmax s0,s0,s1
+    fmul v16.4s,v16.4s,v0.s[0]
+    fmov s0,0.4375
+    fmul v16.4s,v16.4s,v0.s[0]
+    fmov s0,0.5
+    fadd s0,s0,s28
+    fmul s0,s0,s24
+    light gunmetal,v0
+    fsub s0,s25,s24
+    fmax s0,s0,s31
+    fmul s0,s0,s23
+    light copperFire,v0
+    fmax s0,s27,s31
+    fmul s0,s0,s23
+    light towerHalo,v0
+    fneg s0,s27
+    fmax s0,s0,s31
+    fmul s0,s0,s23
+    light towerSilver,v0
+    fmov s0,0.625
+    fadd s0,s28,s0
+    fmul s0,s0,s26
+    fmax s0,s0,s31
+    fmul s0,s0,s23
+    light towerFacet,v0
+    fmov s0,0.875
+    fsub s0,s28,s0
+    fmax s0,s0,s31
+    fmul s0,s0,s23
+    light towerPearl,v0
+    // Red light reflected from the lower channel; aerial perspective.
+    spot s0,s10,s11,0,-227,0.011,0.012
+    fmul s0,s0,s23
+    light lampHaze,v0
+    spot s0,s10,s11,0,-65,0.0043,0.014
+    fmul s0,s0,s23
+    light floorHaze,v0
+    spot s0,s10,s11,0,-807,0.0031,0.004
+    fmul s0,s0,s23
+    light horizonHaze,v0
+    mov v29.16b,v16.16b
+    readpixel x22
+    fmsub s23,s23,s30,s30
+    fmla v29.4s,v16.4s,v23.s[0]
+    mov v16.16b,v29.16b
+    storepixel x22
+LkeepNext:
+    nextRowSample LkeepSample
+    pairout x19,x20
+    endscope
+rgb gunmetal,0.29,0.57,0.87
+rgb copperFire,0.963,0.161,0.041
+rgb towerHalo,203,42,27
+rgb towerSilver,76,88,119
+rgb towerFacet,0.57,0.53,0.6
+rgb towerPearl,56,56,62
+rgb lampHaze,66,8,2
+rgb floorHaze,36,3,7
+rgb horizonHaze,59,12,17
+

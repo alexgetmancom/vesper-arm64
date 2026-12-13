@@ -1,0 +1,260 @@
+.set HORIZON,432
+.set SKIM,436
+.set WAVEZ,440
+.set BREAK,444
+.set OBLIQUE,460
+
+// The waterline stays under the rose as the lens climbs to its centre.
+skim:
+    scope
+    ldr s8,[x20,#344]
+    ldr s0,[x20,#KEEPR]
+    num s1,304
+    fmadd s8,s0,s1,s8
+    str s8,[x20,#HORIZON]
+    ldr s0,[x20,#T]
+    vary s0,5.9,-5.787
+    str s0,[x20,#WAVEZ]
+    str wzr,[x20,#BREAK]
+    ldr s0,[x20,#KEEPA]
+    str s0,[x20,#OBLIQUE]
+    cg Flush
+    addr x0,_blur
+    addr x1,_pixels
+    imm w2,W*H*4
+    bl _memcpy
+    parallel H,tarnRow
+    ldr s0,[x20,#KEEPR]
+    num s1,880
+    fdiv s0,s1,s0
+    num s1,356
+    fsub s0,s0,s1
+    str s0,[x20,#SKIM]
+    fmov s1,29
+    fcmp s0,s1
+    b.le LsurfEnd
+    parallel H,cascadeRow
+    bl arcades
+    bl spray
+LsurfEnd:
+    endscope
+.include "falls.s"
+
+// Perspective projection of crossed swell trains. The horizon is banked
+// with the camera. Reflected light is read only from the sky just rendered.
+tarnRow:
+    scope
+    pairin x19,x20
+    mov x20,x0
+    addr x22,_pixels
+    addr x24,_blur
+    mov x10,#4320
+    madd x22,x1,x10,x22
+    mov w23,#W
+    fmov s30,1
+    fmov s31,wzr
+    ldr s8,[x20,#HORIZON]
+    ldr s9,[x20,#OBLIQUE]
+    ldr s10,[x20,#WAVEZ]
+    ldr s11,[x20,#BREAK]
+    scvtf s12,w1
+    num s13,-540
+    ldr s14,[x20,#MOONX]
+    num s0,540
+    fsub s14,s14,s0
+    ldr s15,[x20,#IMPACT]
+Lwater:
+    fmadd s17,s13,s9,s8
+    fsub s18,s12,s17
+    num s0,-305
+    fcmp s18,s0
+    b.lt LwaterNext
+    num s0,146
+    fcmp s18,s0
+    b.ge LnoBrume
+    fmov s0,23
+    fmadd s20,s10,s0,s13
+    waterField s20,s18,0.0085,0.021
+    fmov s28,s0
+    fmov s0,11
+    fmsub s20,s10,s0,s13
+    waterField s20,s18,0.022,0.038
+    fmov s1,0.5
+    fmadd s28,s1,s0,s28
+    num s1,9.8
+    fmadd s18,s28,s1,s18
+    fcmp s18,#0.0
+    b.ge LnoBrume
+    readpixel x22
+    num s1,0.015
+    fmul s0,s18,s1
+    fmov s1,0.4375
+    fmadd s0,s28,s1,s0
+    invsq s0
+    num s1,0.0032
+    fmadd s1,s1,s18,s30
+    fmul s0,s0,s1
+    fmov s1,0.375
+    fmadd s1,s28,s1,s30
+    fmul s0,s0,s1
+    light spindrift,v0
+    fsub s0,s13,s14
+    num s1,0.0035
+    fmul s0,s0,s1
+    fmadd s0,s0,s0,s30
+    num s1,0.017
+    fmul s1,s18,s1
+    fmadd s0,s1,s1,s0
+    fdiv s0,s30,s0
+    light skyline,v0
+    storepixel x22
+    b LwaterNext
+LnoBrume:
+    // Intersect view rays with a horizontal plane. The short-wave band
+    // fades in the distance to avoid strobing at the vanishing line.
+    num s0,109
+    fadd s0,s18,s0
+    num s1,2710
+    fdiv s19,s1,s0
+    num s0,0.00142
+    fmul s0,s0,s13
+    fmul s20,s0,s19
+    fadd s21,s10,s19
+    fmov s0,0.375
+    fmadd s22,s21,s0,s20
+    waterField s22,s21,1.15,2.4
+    fmov s23,s0
+    fmov s1,0.25
+    fmsub s22,s21,s1,s20
+    fmov s1,0.125
+    fmadd s21,s23,s1,s21
+    waterField s22,s21,2.3,4.78
+    fmov s24,s0
+    fmov s0,0.375
+    fmul s0,s0,s10
+    fsub s21,s21,s0
+    waterField s20,s21,4.7,9.33
+    fmov s25,s0
+    fmov s1,0.125
+    fmadd s22,s25,s1,s20
+    waterField s22,s21,8.5,19.12
+    fmov s26,s0
+    waterField s20,s21,17.1,38.1
+    num s1,0.0031
+    fmul s1,s1,s18
+    sat s1
+    fmov s2,0.625
+    fmadd s26,s0,s2,s26
+    fmul s26,s26,s1
+    fmov s2,0.6875
+    fmadd s27,s24,s2,s23
+    fmov s2,0.4375
+    fmadd s27,s25,s2,s27
+    fmov s2,0.3125
+    fmadd s27,s26,s2,s27
+    // An expanding circular wake cuts across the wind ripples.
+    fmul s0,s20,s20
+    num s1,18
+    fsub s1,s19,s1
+    fmadd s0,s1,s1,s0
+    fsqrt s0,s0
+    num s1,19.5
+    fmsub s0,s11,s1,s0
+    fmov s1,2.875
+    fmul s0,s0,s1
+    invsq s0
+    fmov s28,s0
+    fmadd s27,s0,s30,s27
+    fmov s0,0.3125
+    fmul s0,s0,s18
+    fmov s1,26
+    fadd s0,s0,s1
+    fmov s1,0.375
+    fmsub s2,s26,s1,s24
+    fmul s2,s2,s0
+    fadd s2,s2,s13
+    num s3,540
+    fadd s2,s2,s3
+    fmov s1,1.5
+    fmul s0,s0,s1
+    fmov s1,0.875
+    fmsub s3,s18,s1,s17
+    fmadd s3,s0,s27,s3
+    num s4,1079
+    fmax s2,s2,s31
+    fmin s2,s2,s4
+    fmax s3,s3,s31
+    fmin s3,s3,s17
+    num s4,1919
+    fmin s3,s3,s4
+    fcvtas w9,s2
+    fcvtas w10,s3
+    mov w11,#W
+    madd w9,w10,w11,w9
+    add x9,x24,x9,lsl #2
+    readpixel x9
+    // Schlick-like fresnel and absorption in the troughs.
+    num s0,0.0013
+    fmadd s0,s18,s0,s30
+    fdiv s0,s30,s0
+    fmov s1,0.25
+    fmadd s0,s27,s1,s0
+    sat s0
+    fmul v16.4s,v16.4s,v0.s[0]
+    ldr q7,bloodDye
+    fmul v16.4s,v16.4s,v7.4s
+    fmov s0,1.0
+    fadd s0,s0,s27
+    fmax s0,s0,s31
+    light seaBase,v0
+    fsub s0,s13,s14
+    num s1,0.00364
+    fmul s0,s0,s1
+    fmov s1,0.625
+    fmadd s0,s1,s24,s0
+    invsq s0
+    fmov s29,s0
+    fmov s1,0.375
+    fmadd s0,s27,s1,s1
+    fmul s0,s0,s29
+    light seaGlow,v0
+    fmov s0,0.3125
+    fsub s0,s27,s0
+    fmov s1,7.0
+    fmul s0,s0,s1
+    invsq s0
+    fmul s0,s0,s29
+    fmul s0,s0,s29
+    light seaSun,v0
+    fmov s0,0.625
+    fsub s0,s23,s0
+    fmov s1,0.375
+    fmadd s0,s26,s1,s0
+    fmax s0,s0,s31
+    fmul s0,s0,s0
+    light foam,v0
+    fmov s0,0.5
+    fmadd s0,s25,s0,s0
+    fmul s0,s0,s28
+    light seaWake,v0
+    num s0,0.012
+    fmul s0,s0,s18
+    invsq s0
+    light seaFog,v0
+    storepixel x22
+LwaterNext:
+    add x22,x22,#4
+    fadd s13,s13,s30
+    subs w23,w23,#1
+    b.gt Lwater
+    pairout x19,x20
+    endscope
+rgb spindrift,103,23,26
+rgb skyline,102,24,16
+rgb bloodDye,0.85,0.456,0.623
+rgb seaBase,8,3,12
+rgb seaGlow,82,9,14
+rgb seaSun,184,114,83
+rgb foam,149,101,112
+rgb seaWake,162,28,21
+rgb seaFog,89,18,17

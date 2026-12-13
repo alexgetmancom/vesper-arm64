@@ -1,0 +1,651 @@
+// Orthographic portrait pass. Reconstruct the skull, wet inner lid, cornea
+// and polar iris separately; every microscopic variation follows the skin.
+// Eye-space u runs from -1 at the tear duct to +1 at the outer canthus.
+.p2align 4
+faceRow:
+    scope
+    pairin x19,x20
+    mov x20,x0
+    inverseRow
+    ldr s15,[x20,#BLINK]
+LfacePixel:
+    fabs s12,s10
+    num s0,266
+    fcmp s12,s0
+    b.ge LfaceNext
+    num s0,44
+    fadd s0,s11,s0
+    num s1,0.002849
+    fmul s0,s0,s1
+    fmsub s0,s0,s0,s30
+    fcmp s0,#0.0
+    b.le LfaceNext
+    fsqrt s0,s0
+    fmax s1,s11,s31
+    num s2,0.000624
+    fmsub s1,s1,s2,s30
+    fmul s0,s0,s1
+    num s1,266
+    fmul s0,s0,s1
+    fsub s1,s0,s12
+    fcmp s1,#0.0
+    b.lt LfaceNext
+    fdiv s13,s10,s0
+    fmsub s14,s13,s13,s30
+    fsqrt s14,s14
+
+    // Lid kinematics shared with the lash roots in the ink pass.
+    num s0,118
+    fsub s17,s12,s0
+    num s1,0.011235955
+    fmul s18,s17,s1
+    fmov s0,s18
+    fmov s1,s15
+    bl lid
+    fmov s19,s2
+    fmov s20,s3
+    fmov s21,s0
+    fmov s22,s1
+    fsub s23,s11,s22
+    fsub s24,s21,s11
+    fmin s0,s23,s24
+    fcmp s0,#0.0
+    b.gt Leyeball
+
+    // The soft key tracks the local surface normal. A narrow hot rim is
+    // visible where the jaw rolls away from the face.
+    ldr q16,complexion
+    fmov s0,-0.1875
+    fmadd s0,s13,s0,s14
+    fmov s1,0.4375
+    fmadd s0,s0,s1,s0
+    num s1,0.00052
+    fmsub s0,s11,s1,s0
+    fmov s1,0.625
+    fsub s0,s0,s1
+    sat s0
+    light moonSkin,v0
+    fsub s0,s30,s14
+    fmul s0,s0,s0
+    light redEdge,v0
+
+    // Broad planes of the cheeks, nasal bridge, orbital bone, eye socket.
+    spot s25,s17,s11,2,-14,0.0087,0.013
+    fmul s0,s25,s25
+    light socketTint,v0
+    spot s26,s17,s11,35,66,0.011,0.021
+    light blush,v26
+    spot s0,s12,s11,29,0,0.042,0.0135
+    light bridgeShadow,v0
+    spot s0,s10,s11,-7,65,0.058,0.015
+    light noseRim,v0
+    spot s0,s17,s11,6,104,0.011,0.023
+    light cheekReflect,v0
+    spot s0,s17,s11,-12,47,0.014,0.055
+    light eyeBag,v0
+    spot s0,s17,s11,27,-66,0.015,0.067
+    light browRise,v0
+    spot s0,s12,s11,23,21,0.085,0.045
+    light browRise,v0
+    spot s0,s12,s11,188,-100,0.014,0.009
+    light templeShade,v0
+    spot s0,s12,s11,0,-184,0.008,0.017
+    light templeShade,v0
+    spot s0,s17,s11,-53,90,0.025,0.033
+    fmov s28,s0
+    spot s0,s17,s11,21,-67,0.016,0.077
+    fadd s28,s28,s0
+    spot s0,s12,s11,19,-130,0.016,0.022
+    fadd s28,s28,s0
+    spot s0,s12,s11,4,126,0.035,0.065
+    fadd s28,s28,s0
+    bl dermis
+    num s0,111
+    fcmp s12,s0
+    b.ge LnoSculpt
+    fmov s0,18.0
+    fcmp s11,s0
+    b.lt LnoSculpt
+    str q16,[sp,#-16]!
+    bl sculpt
+    ldr q0,[sp],#16
+    num s1,111
+    fsub s1,s1,s12
+    fmov s2,18.0
+    fsub s2,s11,s2
+    fmin s1,s1,s2
+    num s2,0.024
+    fmul s1,s1,s2
+    sat s1
+    fsub s1,s30,s1
+    fsub v0.4s,v0.4s,v16.4s
+    fmla v16.4s,v0.4s,v1.s[0]
+LnoSculpt:
+    fcmp s19,#0.0
+    b.le LfaceStore
+    fsqrt s27,s19
+    // A continuous cast shadow and a convex roll of skin beneath the rim.
+    fcmp s24,#0.0
+    b.ge Lupper
+    fmov s0,9.0
+    fadd s0,s0,s24
+    fmov s1,0.125
+    fmul s0,s0,s1
+    invsq s0
+    fmul s0,s0,s27
+    light lidAubergine,v0
+    fmov s0,16.0
+    fmadd s0,s0,s27,s24
+    fmov s1,0.3125
+    fmul s0,s0,s1
+    invsq s0
+    fmul s0,s0,s27
+    light lidFold,v0
+    fmov s0,12.0
+    fmadd s0,s0,s27,s24
+    fmov s1,0.5625
+    fmul s0,s0,s1
+    invsq s0
+    fmul s0,s0,s27
+    fmov s1,0.75
+    fmadd s1,s25,s1,s30
+    fmul s0,s0,s1
+    light shimmer,v0
+    fmov s0,5.25
+    fmadd s0,s0,s27,s24
+    fmov s1,1.25
+    fmul s0,s0,s1
+    invsq s0
+    fmul s0,s0,s27
+    mix soot,v0
+    fmov s0,4.0
+    fmadd s0,s0,s27,s24
+    fmov s1,0.5
+    fmadd s0,s0,s1,s1
+    sat s0
+    mix waterRim,v0
+    fmov s0,2.0
+    fmadd s0,s0,s27,s24
+    fmov s1,1.5
+    fmul s0,s0,s1
+    invsq s0
+    fmul s0,s0,s27
+    fmov s1,0.375
+    fmadd s1,s25,s1,s30
+    fmul s0,s0,s1
+    light wetline,v0
+    b LfaceStore
+Lupper:
+    // The crease migrates and flattens during a blink.
+    num s0,0.0625
+    fmul s0,s0,s23
+    invsq s0
+    fmul s0,s0,s27
+    mix shadowLash,v0
+    fmov s0,21.0
+    fmov s1,0.375
+    fmadd s0,s0,s15,s1
+    fmadd s28,s0,s27,s23
+    fmov s0,0.5
+    fmul s0,s0,s28
+    invsq s0
+    fmul s0,s0,s27
+    fmul s0,s0,s15
+    mix crease,v0
+    fmov s0,6.0
+    fsub s0,s28,s0
+    fmov s1,0.25
+    fmul s0,s0,s1
+    invsq s0
+    fmul s0,s0,s27
+    fmul s0,s0,s15
+    fmov s1,0.3125
+    fmadd s1,s25,s1,s30
+    fmul s0,s0,s1
+    light sheen,v0
+    fmov s0,3.0
+    fmov s1,2.0
+    fmadd s0,s1,s18,s0
+    fmadd s0,s0,s27,s23
+    fmov s1,0.5
+    fadd s0,s0,s1
+    sat s0
+    mix soot,v0
+    b LfaceStore
+
+Leyeball:
+    // Refracted view through the corneal dome. The lower iris transmits
+    // much more red light; the upper lid casts a shadow over the whole sphere.
+    ldr s0,[x20,#76]
+    fcmp s10,#0.0
+    fneg s1,s0
+    fcsel s0,s0,s1,ge
+    fsub s25,s17,s0
+    ldr s0,[x20,#80]
+    fsub s26,s11,s0
+    fmul s27,s25,s25
+    fmadd s27,s26,s26,s27
+    fsqrt s27,s27
+    num s0,32.0
+    fcmp s27,s0
+    b.lt Liris
+    ldr q16,sclera
+    fmul s1,s18,s18
+    light scleraTint,v1
+    uvNoise s17,s11,0.12,0.136
+    fmov s1,1.125
+    fmadd s28,s0,s1,s17
+    fmov s1,0.875
+    fmadd s29,s0,s1,s11
+    uvNoise s28,s29,0.225,0.242
+    fmov s1,0.25
+    fmadd s28,s0,s1,s28
+    fmadd s29,s0,s1,s29
+    uvNoise s28,s29,0.0731,0.1032
+    fmov s1,30.0
+    fmul s0,s0,s1
+    invsq s0
+    fabs s1,s18
+    fmul s0,s0,s1
+    light vein,v0
+    uvNoise s28,s29,0.181,0.163
+    fmov s1,20.0
+    fmul s0,s0,s1
+    invsq s0
+    fmul s0,s0,s1
+    num s1,0.019
+    fmul s0,s0,s1
+    light vein,v0
+    fmov s0,31.0
+    fsub s0,s27,s0
+    fmov s1,0.3125
+    fmul s0,s0,s1
+    invsq s0
+    mix limbus,v0
+    // A soft inner corner with a wet fold on the tear duct.
+    num s0,-61.5
+    fsub s0,s0,s17
+    fmov s1,11.0
+    fsub s1,s11,s1
+    fmov s2,0.25
+    fmsub s0,s1,s2,s0
+    fmov s1,0.125
+    fmul s0,s0,s1
+    sat s0
+    mix canal,v0
+    b Lcornea
+Liris:
+    // The stroma is layered. Each fibre follows a wavy course between the
+    // collarette and the limbal ring instead of a perfectly straight radius.
+    fmax s0,s27,s30
+    fdiv s25,s25,s0
+    fdiv s26,s26,s0
+    fmov s0,0.25
+    fmov s1,9.0
+    fmadd s1,s27,s0,s1
+    fmul s0,s1,s25
+    fmul s1,s1,s26
+    bl noise
+    fmov s28,s0
+    fmov s0,0.375
+    num s1,33
+    fmadd s1,s0,s27,s1
+    fmul s0,s25,s1
+    fmul s1,s26,s1
+    fmov s2,2.0
+    fmadd s1,s28,s2,s1
+    bl noise
+    fadd s28,s28,s0
+    fmov s29,s0
+    num s1,75
+    fmov s2,0.5
+    fmadd s1,s2,s27,s1
+    fmul s0,s25,s1
+    fmul s1,s26,s1
+    fmov s2,1.625
+    fmadd s0,s28,s2,s0
+    bl noise
+    fmov s2,0.625
+    fmadd s28,s0,s2,s28
+    ldr q16,irisBase
+    num s0,0.31
+    num s1,0.51
+    fmadd s0,s26,s0,s1
+    fmov s1,0.375
+    fmadd s0,s1,s28,s0
+    light irisRed,v0
+    fmov s0,20.0
+    fsub s0,s27,s0
+    fmov s1,4.0
+    fmadd s0,s28,s1,s0
+    fmov s1,0.5
+    fmul s1,s0,s1
+    invsq s1
+    light irisScatter,v1
+    fmov s1,2.5
+    fmul s0,s0,s1
+    invsq s0
+    light irisFlame,v0
+    fmov s0,13.0
+    fmul s0,s0,s29
+    invsq s0
+    light threadGold,v0
+    fmov s0,15.0
+    fmul s0,s0,s28
+    invsq s0
+    light nerve,v0
+    num s0,24.5
+    fsub s0,s27,s0
+    num s1,0.134
+    fmul s0,s0,s1
+    sat s0
+    mix limbus,v0
+    ldr s0,[x20,#84]
+    fsub s0,s27,s0
+    fmov s1,0.25
+    fmadd s0,s28,s1,s0
+    fmov s1,0.5
+    fmul s1,s1,s0
+    invsq s1
+    light pupilRim,v1
+    fmov s1,0.75
+    fsub s0,s1,s0
+    sat s0
+    mix pupil,v0
+    ldr s0,[x20,#PULSE]
+    fmov s1,0.5
+    fmadd s0,s28,s1,s0
+    fmax s0,s0,s31
+    fmov s1,19.0
+    fsub s1,s27,s1
+    fmov s2,0.1875
+    fmul s1,s1,s2
+    invsq s1
+    fmul s0,s1,s0
+    light irisPulse,v0
+Lcornea:
+    num s0,0.064
+    fmul s0,s0,s23
+    invsq s0
+    mix shadowLash,v0
+    fmov s0,0.25
+    fmul s0,s24,s0
+    invsq s0
+    mix eyelid,v0
+    // Fresnel return on the lower wet margin.
+    fmov s0,0.5
+    fsub s0,s24,s0
+    fmov s1,3.0
+    fmul s0,s1,s0
+    invsq s0
+    fmul s0,s0,s19
+    light wetline,v0
+    ldr s1,[x20,#WIND]
+    fmov s2,4.0
+    fmadd s25,s1,s2,s17
+    fmov s0,0.5
+    fmul s28,s23,s0
+    sat s28
+    // An arc reflected in the cornea and vertical lights on its far side.
+    num s0,0.0061
+    fmul s1,s25,s25
+    fmsub s26,s0,s1,s11
+    spot s0,s25,s26,-12,-15,0.047,0.19
+    fmul s0,s0,s0
+    fmul s0,s0,s28
+    light reflected,v0
+    uvNoise s25,s26,0.37,0.042
+    fmov s29,s0
+    fmov s0,13.0
+    fadd s0,s26,s0
+    fabs s0,s0
+    fmov s1,2.0
+    fsub s0,s1,s0
+    sat s0
+    fmov s1,0.75
+    fmul s1,s29,s1
+    fmov s2,0.3125
+    fadd s1,s1,s2
+    sat s1
+    fmul s0,s0,s1
+    fmul s29,s0,s28
+    spot s0,s25,s26,24,-14,0.102,0.071
+    fmul s0,s0,s29
+    light windowBlue,v0
+    spot s0,s25,s26,-13,-13,0.14,0.126
+    fmul s0,s0,s29
+    light windowBlue,v0
+    spot s0,s25,s11,-4,-10,1.39,1.8
+    fmul s0,s0,s28
+    light specWhite,v0
+    spot s0,s25,s11,-4,-10,0.28,5.5
+    fmul s0,s0,s28
+    light flareRed,v0
+    spot s0,s25,s11,-4,-10,5.5,0.29
+    fmul s0,s0,s28
+    light flareRed,v0
+    spot s0,s17,s11,-71,11,0.98,2.27
+    fmul s0,s0,s28
+    light specWhite,v0
+    spot s0,s17,s11,-75,13,1.6,2.65
+    fmul s0,s0,s28
+    light specWhite,v0
+LfaceStore:
+    storepixel x22
+LfaceNext:
+    nextRowSample LfacePixel
+    pairout x19,x20
+    endscope
+    // end face
+
+rgb complexion,34,23,36
+rgb moonSkin,201,184,179
+rgb redEdge,142,15,12
+rgb socketTint,-64,-93,-94
+rgb blush,13,-13,-10
+rgb bridgeShadow,-61,-55,-58
+rgb noseRim,47,45,46
+rgb pores,3.3,3.1,3.6
+rgb glitter,38,44,55
+rgb eyelid,66,19,32
+rgb wetline,71,63,74
+rgb shadowLash,29,6,16
+rgb soot,7,3,12
+rgb sclera,205,202,219
+rgb scleraTint,-106,-123,-132
+rgb vein,8,-24,-23
+rgb limbus,29,6,17
+rgb irisBase,35,0,9
+rgb irisRed,98,1,13
+rgb irisFlame,187,51,43
+rgb irisScatter,43,4,0
+rgb threadGold,54,9,10
+rgb nerve,41,7,5
+rgb pupilRim,36,3,7
+rgb pupil,4,2,7
+rgb reflected,29,32,54
+rgb specWhite,408,405,401
+rgb flareRed,137,123,136
+rgb canal,101,28,44
+rgb windowBlue,67,52,71
+rgb irisPulse,61,3,6
+
+// Face relief. The tip casts a short shadow; wet lips carry broken,
+// vertical highlights on the convex lower edge and a matte cupid's bow.
+sculpt:
+    enter
+    spot s4,s10,s11,17,106,0.043,0.017
+    light noseCool,v4
+    spot s4,s12,s11,0,151,0.023,0.045
+    fmul s4,s4,s4
+    light nostrilShade,v4
+    spot s4,s10,s11,-7,122,0.046,0.061
+    light tipWarm,v4
+    spot s4,s10,s11,-10,123,0.139,0.27
+    light tipShine,v4
+    spot s4,s12,s11,32,131,0.087,0.074
+    light noseRim,v4
+    spot s4,s12,s11,42,135,0.189,0.057
+    light alaShade,v4
+    spot s4,s12,s11,24,144,0.084,0.164
+    fmul s4,s4,s4
+    mix nostril,v4
+    spot s4,s12,s11,8,171,0.155,0.058
+    light alaShade,v4
+    spot s4,s12,s11,0,218,0.016,0.048
+    light noseCool,v4
+    spot s4,s12,s11,0,263,0.02,0.042
+    light tipWarm,v4
+    spot s4,s12,s11,66,201,0.083,0.095
+    fmul s4,s4,s4
+    fmov s0,0.5625
+    fmul s4,s4,s0
+    light nostrilShade,v4
+    num s0,0.0142857
+    fmul s26,s12,s0
+    fcmp s26,s30
+    b.hs LsculptDone
+    num s0,205
+    fsub s27,s11,s0
+    fmov s0,4.0
+    fmadd s27,s26,s0,s27
+    fmsub s28,s26,s26,s30
+    fmul s28,s28,s28
+    spot s29,s12,s11,14,189,0.058,0.046
+    fmov s0,11.0
+    fmov s1,12.0
+    fmadd s0,s29,s0,s1
+    fmul s0,s0,s28
+    fadd s0,s0,s27
+    fmov s1,28.0
+    fmsub s1,s28,s1,s27
+    fneg s1,s1
+    fmin s0,s0,s1
+    fmov s1,0.1875
+    fmov s2,0.5
+    fmadd s0,s0,s1,s2
+    sat s0
+    fmov s2,0.875
+    fmul s0,s0,s2
+    mix carmine,v0
+    spot s4,s10,s11,-9,218,0.027,0.145
+    fmul s4,s4,s4
+    fmov s0,0.5
+    fmadd s4,s25,s0,s4
+    spot s5,s12,s11,2,218,0.028,0.11
+    fmul s4,s4,s5
+    light wetLip,v4
+    fmov s1,0.375
+    fmul s0,s27,s1
+    invsq s0
+    fsqrt s1,s28
+    fmul s0,s0,s1
+    mix soot,v0
+LsculptDone:
+    leave
+rgb noseCool,-61,-58,-50
+rgb nostrilShade,-110,-107,-111
+rgb tipWarm,45,34,32
+rgb tipShine,65,58,63
+rgb alaShade,-29,-26,-30
+rgb nostril,48,13,35
+rgb carmine,112,0,36
+rgb wetLip,82,50,53
+
+// Subdermal mottling, freckles, shallow pore cavities and micro-facet glints.
+// Spatial frequencies are progressively attenuated on the retreating camera.
+dermis:
+    enter
+    uvNoise s10,s11,0.066,0.054
+    fmov s25,s0
+    uvNoise s10,s11,0.137,0.156
+    fmov s1,0.5625
+    fmadd s25,s0,s1,s25
+    light mottling,v25
+    // Random points in tilted cells give round, blurred pigmented spots.
+    fmov s1,0.375
+    fmadd s2,s11,s1,s10
+    fmsub s3,s10,s1,s11
+    num s1,0.086
+    fmul s2,s2,s1
+    fmul s3,s3,s1
+    frintm s0,s2
+    frintm s1,s3
+    fcvtms w8,s2
+    fcvtms w9,s3
+    fsub s2,s2,s0
+    fsub s3,s3,s1
+    bfi w8,w9,#8,#8
+    and w8,w8,#65535
+    addr x9,_field
+    add x9,x9,x8,lsl #2
+    ldr s0,[x9]
+    ldr s1,[x9,#4]
+    ldr s5,[x9,#8]
+    fmov s4,0.5
+    fsub s2,s2,s4
+    fsub s3,s3,s4
+    fmov s4,0.3125
+    fmsub s2,s0,s4,s2
+    fmsub s3,s1,s4,s3
+    fmul s2,s2,s2
+    fmadd s2,s3,s3,s2
+    num s4,92.0
+    fmadd s2,s2,s4,s30
+    fdiv s0,s30,s2
+    fmax s5,s5,s31
+    fmul s0,s0,s0
+    fmul s0,s0,s5
+    light freckle,v0
+    fmov s1,0.375
+    fmadd s26,s11,s1,s10
+    fmsub s27,s10,s1,s11
+    uvNoise s26,s27,0.45,0.645
+    fmov s29,s0
+    fmov s1,0.25
+    fmadd s27,s0,s1,s27
+    uvNoise s26,s27,1.14,1.72
+    fmov s1,1.125
+    fmadd s29,s0,s1,s29
+    fmov s25,s0
+    uvNoise s26,s27,2.34,2.61
+    fmov s1,0.75
+    fmadd s25,s0,s1,s25
+    fadd s29,s29,s0
+    uvNoise s10,s11,3.8,4.0
+    fmov s1,0.625
+    fmadd s25,s0,s1,s25
+    fadd s29,s29,s0
+    ldr s0,[x20,#ZOOM]
+    fmov s1,0.25
+    fmul s0,s0,s1
+    fmin s0,s0,s30
+    fmul s25,s25,s0
+    fmul s29,s29,s0
+    fmov s1,0.75
+    fmadd s1,s28,s1,s30
+    fmul s0,s29,s1
+    light pores,v0
+    fmov s0,0.3125
+    fsub s0,s25,s0
+    fmax s0,s0,s31
+    fmul s0,s0,s0
+    fmov s1,0.125
+    fadd s1,s28,s1
+    fmul s0,s0,s1
+    light glitter,v0
+    fmov s1,0.25
+    fmadd s25,s29,s1,s25
+    leave
+rgb mottling,4.5,2.6,2.4
+rgb freckle,-19,-25,-23
+rgb cheekReflect,48,46,43
+rgb eyeBag,-16,-23,-25
+rgb browRise,42,38,47
+rgb templeShade,-39,-38,-36
+rgb lidAubergine,-34,-48,-51
+rgb lidFold,-20,-20,-22
+rgb shimmer,26,28,32
+rgb waterRim,120,67,81
+rgb crease,25,4,11
+rgb sheen,45,38,51

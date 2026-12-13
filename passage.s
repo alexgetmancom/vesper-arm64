@@ -1,0 +1,632 @@
+// Beyond the oculus, the arches are swept along intersecting circles.
+// A low dolly rises through the open crown at the end of the nave.
+passage:
+    scope
+    cg Flush
+    clockEase 7.127,8.205
+    str s0,[x20,#CROSS]
+    beforeTime 7.127,LtoVault
+    bl upperSky
+    afterTime 8.225,LoverGate
+    bl freezeView
+LtoVault:
+    deltaTime s8,2.196
+    ease 2.084,2.588
+    fmov s9,s0
+    ease 2.558,3.319
+    fmov s10,s0
+    ease 3.308,3.908
+    fmov s11,s0
+    fmov s0,s8
+    vary s0,16.0,0.325
+    fmov s1,4.0
+    fmadd s0,s9,s1,s0
+    fmov s1,6.0
+    fmadd s0,s11,s1,s0
+    str s0,[x20,#CAMZ]
+    num s0,-20.0
+    str s0,[x20,#GATEZ]
+    fmov s0,s9
+    vary s0,0.458,-0.347
+    num s1,0.39
+    fmsub s0,s10,s1,s0
+    num s1,0.847
+    fmadd s0,s11,s1,s0
+    str s0,[x20,#CAMX]
+    fmov s0,s9
+    vary s0,0.89,1.032
+    num s1,2.265
+    fmsub s0,s10,s1,s0
+    num s1,0.178
+    fmadd s0,s11,s1,s0
+    str s0,[x20,#CAMY]
+    fmov s0,s9
+    vary s0,-0.09,0.07
+    num s1,0.052
+    fmadd s0,s10,s1,s0
+    num s1,0.136
+    fmsub s0,s11,s1,s0
+    str s0,[x20,#YAW]
+    fmov s0,s9
+    vary s0,-0.059,0.051
+    num s1,0.19
+    fmsub s0,s10,s1,s0
+    num s1,0.074
+    fmadd s0,s11,s1,s0
+    str s0,[x20,#PITCH]
+    fmov s0,s9
+    vary s0,-0.131,0.094
+    num s1,0.067
+    fmadd s0,s10,s1,s0
+    num s1,0.164407
+    fmsub s0,s11,s1,s0
+    str s0,[x20,#BANK]
+    fmov s0,s9
+    vary s0,-212,891
+    num s1,137
+    fmsub s0,s10,s1,s0
+    num s1,385
+    fmadd s0,s11,s1,s0
+    str s0,[x20,#FOCUS]
+    beforeTime 5.750,Llevel
+    bl climb
+Llevel:
+    bl basis
+    parallel H,naveRow
+LoverGate:
+    endscope
+
+// d(x,y,z) is the union of a shell, paired shafts, flutes and diagonal
+// vaults. Coordinates along the moulding are reused as surface UVs.
+// s17,18,19 point. s0 distance, s1 arch, s2 cross bay, s3 side rib.
+.p2align 4
+naveDistance:
+    fabs s3,s17
+    fmov s1,1.5
+    fadd s1,s3,s1
+    fmin s4,s18,s31
+    fmul s4,s4,s4
+    fmadd s1,s1,s1,s4
+    fsqrt s1,s1
+    fmov s0,4.75
+    fsub s1,s0,s1
+    fmov s0,0.25
+    fmul s2,s0,s19
+    frintn s2,s2
+    fmov s0,4
+    fmsub s2,s2,s0,s19
+    fabs s2,s2
+    fmov s0,0.75
+    fadd s0,s1,s0
+    fmul s4,s2,s2
+    fmadd s5,s1,s1,s4
+    fsqrt s5,s5
+    fmov s6,0.34375
+    fsub s5,s5,s6
+    fmin s0,s0,s5
+    fmov s5,0.3125
+    fsub s5,s1,s5
+    fmadd s5,s5,s5,s4
+    fsqrt s5,s5
+    fmov s6,0.15625
+    fsub s5,s5,s6
+    fmin s0,s0,s5
+    fmov s4,0.1875
+    fsub s4,s1,s4
+    fmov s5,0.28125
+    fsub s5,s2,s5
+    fmul s5,s5,s5
+    fmadd s5,s4,s4,s5
+    fsqrt s5,s5
+    fmov s4,0.140625
+    fsub s5,s5,s4
+    fmin s0,s0,s5
+    // A diagonal web springs from the impost to the ridge.
+    fmov s4,0.625
+    fmov s5,2
+    fmsub s3,s4,s3,s5
+    fsub s3,s2,s3
+    fmov s4,0.8125
+    fmul s3,s3,s4
+    fmov s5,0.15625
+    fadd s4,s1,s5
+    fmul s4,s4,s4
+    fmadd s4,s3,s3,s4
+    fsqrt s4,s4
+    fsub s4,s4,s5
+    fmin s0,s0,s4
+    // A succession of abaci catches the grazing clerestory light.
+    fmov s4,0.28125
+    fsub s4,s18,s4
+    fabs s4,s4
+    fmov s5,0.1875
+    fsub s4,s4,s5
+    fmov s5,0.5625
+    fsub s5,s1,s5
+    fmax s4,s4,s5
+    fmov s5,0.5
+    fsub s5,s2,s5
+    fmax s4,s4,s5
+    fmin s0,s0,s4
+    b belfryDistance
+
+.include "ascent.s"
+.include "mosaic.s"
+
+naveRow:
+    beginRay
+Lribs:
+    ray
+    fmov s14,wzr
+    fmov s15,wzr
+    fmov s27,wzr
+    fmov s28,wzr
+    fmov s29,wzr
+    ldr s17,[x20,#CAMX]
+    ldr s18,[x20,#CAMY]
+    ldr s19,[x20,#CAMZ]
+    ldr s25,[x20,#GATEZ]
+    mov w24,#92
+Lintersect:
+    bl naveDistance
+    num s6,0.00057
+    num s7,0.000465
+    fmadd s6,s7,s14,s6
+    fcmp s0,s6
+    b.le Lstone
+    fmov s7,3
+    fsub s7,s7,s18
+    fcmp s12,#0.0
+    b.le Lforward
+    fmsub s6,s0,s12,s7
+    fcmp s6,#0.0
+    b.le LfloorHit
+Lforward:
+    fadd s14,s14,s0
+    fmadd s17,s11,s0,s17
+    fmadd s18,s12,s0,s18
+    fmadd s19,s13,s0,s19
+    fcmp s18,s25
+    b.le LnaveLight
+    subs w24,w24,#1
+    b.gt Lintersect
+    b Lstone
+LfloorHit:
+    fdiv s0,s7,s12
+    fmadd s17,s11,s0,s17
+    fmadd s19,s13,s0,s19
+    fmov s18,3
+    fadd s14,s14,s0
+    bl mosaic
+    b Lmist
+Lstone:
+    fmov s20,s0
+    fmov s21,s1
+    fmov s22,s2
+    fmov s23,s3
+    num s24,0.0029
+    fadd s17,s17,s24
+    bl naveDistance
+    fsub s17,s17,s24
+    fsub s4,s0,s20
+    fmov s26,s4
+    fadd s18,s18,s24
+    bl naveDistance
+    fsub s18,s18,s24
+    fsub s25,s0,s20
+    fadd s19,s19,s24
+    bl naveDistance
+    fsub s19,s19,s24
+    fsub s24,s0,s20
+    normalize s26,s25,s24
+    // The lancets repeat on each floor of the tower, along its own axis.
+    fmov s0,-3.0
+    fcmp s18,s0
+    b.ge LshaftSurface
+    fmov s0,0.1875
+    fmul s1,s18,s0
+    frintn s1,s1
+    num s0,5.3333333333
+    fmsub s18,s1,s0,s18
+LshaftSurface:
+    // Surface coordinates follow the stone rather than the lens.
+    fmov s0,0.875
+    fmadd s20,s17,s0,s19
+    fmov s0,0.625
+    fmsub s23,s17,s0,s18
+    waterField s20,s23,2.73,2.84
+    fmov s29,s0
+    uvNoise s20,s23,9.711,8.35
+    fmov s1,0.75
+    fmadd s29,s0,s1,s29
+    uvNoise s20,s23,29.3,23.1
+    fmov s1,0.625
+    fmadd s29,s0,s1,s29
+    uvNoise s20,s23,97.3,98.1
+    fmov s1,0.5
+    fmadd s29,s0,s1,s29
+    fmul s0,s26,s11
+    fmadd s0,s25,s12,s0
+    fmadd s0,s24,s13,s0
+    fabs s0,s0
+    fsub s0,s30,s0
+    fmul s20,s0,s0
+    // Blue back light under the ribs and amber bounce at the gilding.
+    fmul s0,s17,s26
+    fmov s1,-0.3125
+    fmul s0,s0,s1
+    fmov s1,-0.5
+    fmadd s0,s25,s1,s0
+    fmov s1,0.6875
+    fmadd s0,s24,s1,s0
+    fmax s0,s0,s31
+    fmov s1,0.3125
+    fmadd s0,s0,s1,s1
+    fmov s1,0.3125
+    fmadd s0,s29,s1,s0
+    sat s0
+    ldr q16,obsidian
+    light indigo,v0
+    fadd s1,s24,s30
+    fmul s1,s1,s20
+    num s0,0.21
+    fmadd s0,s0,s29,s30
+    fmul s1,s1,s0
+    light skyEdge,v1
+    fmov s0,0.625
+    fadd s0,s0,s24
+    fmov s1,0.375
+    fmadd s0,s29,s1,s0
+    sat s0
+    pulseAt s1,s22,0.139,69
+    pulseAt s2,s22,0.389,118
+    fadd s1,s1,s2
+    fmul s1,s1,s0
+    fmov s2,0.5
+    fadd s2,s2,s21
+    sat s2
+    fmul s1,s1,s2
+    light gilding,v1
+    pulseAt s1,s18,0.10,84
+    pulseAt s2,s18,0.439,106
+    fadd s1,s1,s2
+    fmul s1,s1,s0
+    light gilding,v1
+    // The thin limestone joints run across the ribs. Broken edges collect
+    // warm highlights on the side facing the pool.
+    fmov s0,2.25
+    fmul s0,s18,s0
+    fmov s1,0.5
+    fmadd s0,s19,s1,s0
+    num s1,0.046
+    fmadd s0,s29,s1,s0
+    frintn s1,s0
+    fsub s0,s0,s1
+    fabs s0,s0
+    num s1,39
+    fmul s0,s0,s1
+    invsq s0
+    fmov s1,0.5
+    fmsub s1,s0,s1,s30
+    fmul v16.4s,v16.4s,v1.s[0]
+    fmov s1,0.75
+    fadd s1,s1,s21
+    sat s1
+    fmul s0,s0,s1
+    light stoneSalt,v0
+    // Tall lights in the outer shell. The tracery is carved as interlocking
+    // narrow pointed lancets, with ruby and sapphire panes between the ribs.
+    fmov s0,2
+    fsub s23,s0,s22
+    fmov s0,0.75
+    fadd s0,s0,s23
+    fmov s1,0.625
+    fadd s1,s18,s1
+    fmin s1,s1,s31
+    fmul s1,s1,s1
+    fmadd s0,s0,s0,s1
+    fsqrt s0,s0
+    fmov s1,2.125
+    fsub s0,s1,s0
+    fmov s1,2.5
+    fsub s1,s1,s18
+    fmin s0,s0,s1
+    fmov s1,-0.625
+    fsub s1,s1,s21
+    fmin s0,s0,s1
+    num s1,75
+    fmul s0,s0,s1
+    sat s0
+    fmov s4,s0
+    fmov s0,0.625
+    fsub s0,s23,s0
+    fabs s0,s0
+    fmov s1,0.5
+    fadd s0,s0,s1
+    fmov s1,0.75
+    fadd s1,s1,s18
+    fmin s1,s31,s1
+    fmul s1,s1,s1
+    fmadd s0,s0,s0,s1
+    fsqrt s0,s0
+    fsub s0,s30,s0
+    fmov s1,23
+    fmul s0,s0,s1
+    sat s0
+    fmov s1,3.25
+    fmul s1,s1,s18
+    frintn s2,s1
+    fsub s1,s1,s2
+    fabs s1,s1
+    fmov s2,11
+    fmul s1,s1,s2
+    sat s1
+    fmul s0,s0,s1
+    fmov s1,4.75
+    fmul s1,s1,s23
+    frintn s2,s1
+    fsub s1,s1,s2
+    fabs s1,s1
+    fmov s2,13
+    fmul s1,s1,s2
+    sat s1
+    fmul s0,s0,s1
+    fmov s1,0.3125
+    fmadd s1,s29,s1,s30
+    fmul s4,s4,s1
+    fmul s0,s4,s0
+    fmov s1,0.75
+    fsub s1,s1,s23
+    fmov s2,1.375
+    fadd s2,s2,s18
+    fmul s3,s1,s1
+    fmadd s3,s2,s2,s3
+    fsqrt s3,s3
+    pulseAt s5,s3,0.317,48
+    fmul s5,s5,s4
+    light slitGold,v5
+    num s2,0.39
+    fsub s3,s2,s3
+    fmov s2,15
+    fmul s3,s2,s3
+    sat s3
+    fmul s3,s4,s3
+    light heart,v3
+    fmov s1,2.5
+    fmul s1,s1,s23
+    fmov s2,1.75
+    fmadd s2,s18,s2,s1
+    fsub s1,s1,s2
+    fmov s3,5
+    fmadd s1,s23,s3,s1
+    frintn s3,s1
+    fsub s1,s3,s1
+    frintn s3,s2
+    fsub s2,s3,s2
+    fabs s1,s1
+    fabs s2,s2
+    fmin s1,s1,s2
+    fmov s2,13
+    fmov s3,0.375
+    fmadd s1,s1,s2,s3
+    sat s1
+    fmul s0,s0,s1
+    fcmp s4,#0.0
+    b.le Lmist
+    num s1,21
+    fcmp s19,s1
+    b.le Lclerestory
+    // A diamond lattice of cobalt, ruby and amber fragments. At the top
+    // the same pair of nested quatrefoils wraps around every lancet.
+    fmov s27,s4
+    fmov s28,s0
+    fmov s0,0.75
+    fsub s21,s23,s0
+    fmov s0,3.75
+    fmul s22,s21,s0
+    fmov s0,2.25
+    fmul s23,s18,s0
+    fadd s0,s22,s23
+    fsub s1,s22,s23
+    frintn s2,s0
+    frintn s3,s1
+    fsub s0,s0,s2
+    fsub s1,s1,s3
+    fabs s0,s0
+    fabs s1,s1
+    fmax s24,s0,s1
+    fmov s5,0.5
+    fsub s24,s5,s24
+    fmov s0,s2
+    fmov s1,s3
+    bl noise
+    fmov s26,s0
+    fmov s0,22
+    fmul s0,s24,s0
+    sat s0
+    fmov s1,0.8125
+    fmov s2,0.1875
+    fmadd s0,s1,s0,s2
+    fmov s1,0.6875
+    fmadd s28,s1,s28,s27
+    fmul s28,s0,s28
+    fmul s0,s26,s26
+    fmov s1,0.5
+    fmadd s0,s1,s0,s1
+    fmul s28,s28,s0
+    fmov s0,0.875
+    fmadd s0,s0,s21,s18
+    fmov s1,0.75
+    fadd s0,s1,s0
+    frintn s1,s0
+    fsub s0,s0,s1
+    fabs s0,s0
+    fmov s1,0.4375
+    fmadd s0,s26,s1,s0
+    fmov s1,0.1875
+    fcmp s0,s1
+    b.gt Lcobalt
+    light rosePanel,v28
+    b Lmandorla
+Lcobalt:
+    fmov s1,0.5625
+    fcmp s0,s1
+    b.gt Ltopaz
+    light deepPanel,v28
+    b Lmandorla
+Ltopaz:
+    light honeyPanel,v28
+Lmandorla:
+    fmov s0,0.6875
+    fmul s0,s18,s0
+    frintn s1,s0
+    fsub s0,s0,s1
+    fabs s0,s0
+    fmov s1,1.5
+    fmul s0,s1,s0
+    fabs s1,s21
+    fmax s2,s1,s0
+    fmin s3,s0,s1
+    fmov s1,0.3125
+    fsub s2,s2,s1
+    fmul s2,s2,s2
+    fmadd s2,s3,s3,s2
+    fsqrt s2,s2
+    pulseAt s1,s2,0.313,52
+    fmul s1,s1,s27
+    light tracery,v1
+    pulseAt s1,s2,0.245,78
+    fmul s1,s1,s27
+    light glassGold,v1
+    light paneAmbient,v27
+    b Lmist
+Lclerestory:
+    light slitBlue,v4
+    light stained,v0
+    pulseAt s1,s18,0.36,1.86
+    fmul s1,s1,s0
+    light slitGold,v1
+    b Lmist
+LnaveLight:
+    // Keep the lit haze alive until the distant landscape resolves. It is
+    // folded into the scene after atmospheric scattering, so there is no
+    // discontinuity in exposure at the boundary of the overlap.
+    fsub s0,s18,s25
+    fdiv s0,s0,s12
+    fmsub s17,s11,s0,s17
+    fmsub s19,s13,s0,s19
+    fsub s14,s14,s0
+    fmov s18,s25
+    ldr q16,dawn
+    fmov s0,0.25
+    num s1,26.15
+    fsub s1,s19,s1
+    fmul s1,s1,s0
+    fmul s0,s17,s0
+    fmadd s0,s0,s0,s30
+    fmadd s0,s1,s1,s0
+    fdiv s0,s30,s0
+    light sunCore,v0
+Lmist:
+    num s0,0.103
+    fmul s0,s0,s14
+    invsq s0
+    fsub s0,s30,s0
+    mix iceHaze,v0
+    num s0,0.046
+    fmul s0,s0,s14
+    invsq s0
+    fsub s0,s30,s0
+    fmul s0,s0,s0
+    light hotHaze,v0
+    fmov s0,6
+    fmul s0,s0,s11
+    // The light vector follows the optical axis into the throat.
+    ldr s1,[x20,#AHEADY]
+    fsub s1,s12,s1
+    fmov s2,5
+    fmul s1,s1,s2
+    fmadd s0,s0,s0,s30
+    fmadd s0,s1,s1,s0
+    fdiv s0,s30,s0
+    num s1,0.135
+    fmul s1,s1,s14
+    sat s1
+    fmul s0,s0,s1
+    light sunCore,v0
+    // Integrate light through the high windows in world space. A fixed
+    // cone angle binds the striations to their own bay during the roll.
+    fmov s0,1.0625
+    fmsub s21,s12,s0,s13
+    fmsub s22,s18,s0,s19
+    fmov s23,1.0
+    fmov s24,wzr
+    mov w9,#10
+Lrays:
+    fmov s0,0.25
+    fmsub s1,s23,s21,s22
+    fmul s1,s0,s1
+    frintn s0,s1
+    fsub s1,s1,s0
+    fmov s0,13
+    fmul s0,s0,s1
+    invsq s0
+    fmov s1,0.75
+    fmul s1,s1,s23
+    fmul s1,s1,s1
+    fadd s1,s1,s30
+    fdiv s0,s0,s1
+    fadd s24,s24,s0
+    fmov s1,0.21875
+    fadd s23,s1,s23
+    subs w9,w9,#1
+    b.gt Lrays
+    fmov s1,0.4375
+    fmul s1,s1,s14
+    sat s1
+    fmul s24,s1,s24
+    fmov s1,2.25
+    fmul s1,s1,s12
+    invsq s1
+    fmul s24,s24,s1
+    light naveRays,v24
+LvaultOut:
+    ldr s20,[x20,#CROSS]
+    fcmp s20,#0.0
+    b.le LvaultCommit
+    ldr s0,[x20,#GATEZ]
+    fcmp s18,s0
+    b.gt LvaultCommit
+    addr x9,_pixels
+    sub x9,x22,x9
+    addr x10,_world
+    fmov s21,1
+    mov v7.16b,v16.16b
+    add x10,x10,x9
+    readpixel x10
+    fmul v16.4s,v16.4s,v21.s[0]
+    fsub v16.4s,v16.4s,v7.4s
+    fmla v7.4s,v16.4s,v20.s[0]
+    mov v16.16b,v7.16b
+LvaultCommit:
+    finishRay Lribs
+rgb stoneSalt,14,9,11
+rgb heart,225,18,6
+rgb naveRays,8,10,16
+rgb obsidian,2.5,1.8,4.4
+rgb indigo,24,33,49
+rgb skyEdge,121,161,188
+rgb gilding,298,131,43
+rgb slitBlue,19,27,51
+rgb stained,134,212,372
+rgb slitGold,201,97,32
+rgb dawn,241,132,79
+rgb sunCore,168,75,32
+rgb iceHaze,36,49,89
+rgb hotHaze,195,94,58
+rgb rosePanel,299,19,58
+rgb deepPanel,27,83,366
+rgb honeyPanel,328,163,26
+rgb glassGold,267,139,71
+rgb paneAmbient,11,15,51
+rgb tracery,173,238,303
